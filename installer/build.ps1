@@ -121,8 +121,10 @@ $pack = Join-Path $stageRoot "pack\tk-widget-$version"
 New-Item -ItemType Directory -Force "$pack\Dati" | Out-Null
 Set-Content -Path "$pack\Dati\.tieni" -Value '' -Encoding ASCII
 Robo $stage "$pack\app" @()
-$cmd = Get-Content "$PSScriptRoot\Avvia tk-widget.cmd" -Raw
-[IO.File]::WriteAllText("$pack\Avvia tk-widget.cmd", ($cmd -replace "`r?`n", "`r`n"), [Text.Encoding]::ASCII)
+foreach ($nome in @('Avvia tk-widget.cmd', 'Installa tk-widget.cmd')) {
+    $cmd = Get-Content "$PSScriptRoot\$nome" -Raw
+    [IO.File]::WriteAllText("$pack\$nome", ($cmd -replace "`r?`n", "`r`n"), [Text.Encoding]::ASCII)
+}
 $readme = Get-Content "$PSScriptRoot\Leggimi.txt" -Raw -Encoding UTF8
 [IO.File]::WriteAllText("$pack\Leggimi.txt", ($readme -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding($true)))
 $portZip = Join-Path $dist "tk-widget-$version-portatile.zip"

@@ -283,27 +283,18 @@ def installa_voce_menu():
 
 
 def _collegamento_gia_giusto(lnk, bersaglio, argomenti):
-    import subprocess
-    script = (f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{lnk}');"
-              "Write-Output $s.TargetPath; Write-Output $s.Arguments")
+    from tkwidget import collegamenti
     try:
-        fuori = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-                               capture_output=True, text=True, timeout=20, creationflags=0x08000000)
-        righe = [r.strip() for r in fuori.stdout.splitlines() if r.strip()]
-        return len(righe) >= 2 and righe[0] == bersaglio and righe[1] == argomenti
+        letto = collegamenti.leggi(lnk)
     except Exception:
         return False
+    return bool(letto) and letto[0].lower() == bersaglio.lower() and letto[1] == argomenti
 
 
 def _scrivi_collegamento(lnk, bersaglio, argomenti, icona=""):
-    import subprocess
-    script = (f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{lnk}');"
-              f"$s.TargetPath='{bersaglio}';$s.Arguments='{argomenti}';"
-              f"$s.WorkingDirectory='{APP_ROOT}';$s.Description='I riquadri del tuo computer';"
-              + (f"$s.IconLocation='{icona}';" if icona else "") + "$s.Save()")
-    os.makedirs(os.path.dirname(lnk), exist_ok=True)
-    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-                   creationflags=0x08000000, check=False)
+    """Niente PowerShell: con il Controllo intelligente delle app non potrebbe creare collegamenti."""
+    from tkwidget import collegamenti
+    collegamenti.scrivi(lnk, bersaglio, argomenti, APP_ROOT, "I riquadri del tuo computer", icona)
 
 
 def riavvia():

@@ -191,6 +191,7 @@ class Barra(QWidget):
         self._animazione = None
         self._fondo = None
         self._secondo = -1
+        self.senza_fondo = False      # per le fotografie dei riquadri staccati
         self._sta_sistemando = False
 
         self.setWindowTitle("tk-widget")
@@ -386,6 +387,8 @@ class Barra(QWidget):
 
     def paintEvent(self, _e):
         """Il fondo (notte con aurora) non cambia mai: si disegna una volta e si riusa."""
+        if self.senza_fondo:
+            return
         if self._fondo is None or self._fondo.size() != self.size() * self.devicePixelRatio():
             lastra = QPixmap(self.size() * self.devicePixelRatio())
             lastra.setDevicePixelRatio(self.devicePixelRatio())

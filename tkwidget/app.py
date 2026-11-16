@@ -354,18 +354,23 @@ class Programma:
         self.app.quit()
 
 
-def _foto(percorso, larghezza=320, vere=False, altezza=1000):
+def _foto(percorso, larghezza=320, vere=False, altezza=1000, testata=True):
     """Fotografia della barra: con dati finti per guardare la grafica, oppure con le letture vere."""
     from tkwidget.prova import stato_finto
     app = QApplication.instance() or QApplication(sys.argv)
     imp = Impostazioni()
     imp.dati["larghezza"] = larghezza
     imp.dati["riserva_spazio"] = False
-    imp.dati["riquadri"] = ["orologio", "cpu", "memoria", "dischi", "rete", "processi", "sistema"]
+    if not os.path.isfile(imp.percorso):      # con un file di impostazioni si rispetta quello che dice
+        imp.dati["riquadri"] = ["orologio", "cpu", "memoria", "dischi", "rete", "processi", "sistema"]
     barra = Barra(imp)
-    barra.resize(larghezza, altezza)
+    alto_testata = 38 if testata else 0
+    if not testata:
+        barra.testata.hide()
+        barra.senza_fondo = True
+    barra.resize(larghezza, max(200, altezza))
     barra.testata.setGeometry(0, 0, larghezza, 38)
-    barra.scorri.setGeometry(0, 38, larghezza, altezza - 38)
+    barra.scorri.setGeometry(0, alto_testata, larghezza, max(200, altezza) - alto_testata)
     if vere:
         campionatore = Campionatore(1.0, imp["riquadri"])
         letti = []
@@ -384,10 +389,17 @@ def _foto(percorso, larghezza=320, vere=False, altezza=1000):
         riquadro.a = dict(riquadro.t)
     barra.show()
     app.processEvents()
+    if altezza <= 0:
+        # altezza su misura: quanto serve ai riquadri, senza spazio vuoto in fondo
+        serve = sum(r.altezza_voluta() for r in barra.riquadri) + 10 * max(0, len(barra.riquadri) - 1)
+        nuova = serve + alto_testata + R.MARGINE
+        barra.resize(larghezza, nuova)
+        barra.scorri.setGeometry(0, alto_testata, larghezza, nuova - alto_testata)
+        app.processEvents()
     time.sleep(0.4)
     app.processEvents()
     fondo = QPixmap(barra.size())
-    fondo.fill(QColor("#1b2233"))
+    fondo.fill(QColor("#1b2233") if testata else QColor(0, 0, 0, 0))
     p = QPainter(fondo)
     barra.render(p, QPoint(0, 0))
     p.end()
@@ -542,6 +554,13 @@ def _collaudo(secondi=8.0):
 
 def main(argomenti=None):
     argomenti = list(sys.argv[1:] if argomenti is None else argomenti)
+    if "--installa" in argomenti:
+        from tkwidget.installazione import FinestraInstalla
+        app = QApplication(sys.argv)
+        app.setWindowIcon(icona_del_programma())
+        finestra = FinestraInstalla()
+        finestra.show()
+        return app.exec()
     if "--foto-impostazioni" in argomenti:
         i = argomenti.index("--foto-impostazioni")
         return _foto_impostazioni(argomenti[i + 1] if len(argomenti) > i + 1 else "impostazioni.png")
@@ -553,7 +572,8 @@ def main(argomenti=None):
         percorso = argomenti[i + 1] if len(argomenti) > i + 1 else "tk-widget.png"
         larghezza = int(argomenti[i + 2]) if len(argomenti) > i + 2 else 320
         altezza = int(argomenti[i + 3]) if len(argomenti) > i + 3 else 1000
-        return _foto(percorso, larghezza, vere="--vere" in argomenti, altezza=altezza)
+        return _foto(percorso, larghezza, vere="--vere" in argomenti, altezza=altezza,
+                     testata="--senza-testata" not in argomenti)
 
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_DontCreateNativeWidgetSiblings, True)
     app = QApplication(sys.argv)
