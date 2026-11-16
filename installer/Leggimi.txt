@@ -1,0 +1,33 @@
+tk-widget — i riquadri del tuo computer
+=======================================
+
+Che cos'è
+---------
+Una barra di riquadri sul lato dello schermo che racconta come sta il computer: orologio,
+processore, memoria, dischi, rete, programmi più esigenti, scheda video e dati di sistema.
+Ogni riquadro si può staccare e appoggiare dove vuoi sul desktop, come i gadget di Windows Vista.
+
+Come si avvia (versione portatile)
+----------------------------------
+Doppio clic su «Avvia tk-widget.cmd». Non installa niente: le impostazioni restano nella cartella
+«Dati» qui accanto, quindi puoi tenere tutta la cartella su una chiavetta.
+
+Cosa si può fare
+----------------
+- trascinare un riquadro fuori dalla barra: resta sul desktop dove lo lasci
+- rimetterlo dentro: trascinalo sulla barra, oppure tasto destro > «Rimetti nella barra»
+- clic su un riquadro: calendario, memoria da liberare, dettagli dei dischi, schede di rete…
+- tasto destro sulla barra o icona vicino all'orologio: impostazioni, cambio lato, chiusura
+
+Impostazioni
+------------
+Lato, schermo, larghezza, trasparenza, quali riquadri mostrare e in che ordine, ogni quanto legge,
+avvio insieme al computer, aggiornamenti.
+
+Licenza
+-------
+Software libero AGPL-3.0: tutte le funzioni per tutti, codice pubblico, nessuna chiave da comprare.
+I testi delle licenze sono nella cartella «app\licenze».
+
+TecnikGeek — Pietro De Filippis
+https://pietrodefilippis.it
