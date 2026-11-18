@@ -1,4 +1,4 @@
-# Crea <dist>\tk-widget-<ver>-windows.zip (aggiornamento), <dist>\tk-widget-<ver>-portatile.zip
+﻿# Crea <dist>\tk-widget-<ver>-windows.zip (aggiornamento), <dist>\tk-widget-<ver>-portatile.zip
 # e <dist>\tk-widget-setup-<ver>.exe (installazione). Modello: tk-desk / tk-iscrizioni.
 # Venv: .venv del progetto se c'è, altrimenti $env:TKWIDGET_VENV (predefinito C:\dev\venv-tkwidget).
 # Dist: $env:TKWIDGET_DIST (predefinito C:\dev\tk-widget-dist), fuori da Dropbox: i pacchetti pesano.
@@ -33,6 +33,12 @@ $homeLine = Get-Content "$venv\pyvenv.cfg" | Where-Object { $_ -match '^home\s*=
 $pyHome = ($homeLine -replace '^home\s*=\s*', '').Trim()
 $pyTarget = (Get-Item $pyHome).Target     # uv mette una giunzione: via SSH non si attraversa
 if ($pyTarget) { $pyHome = @($pyTarget)[0] }
+# Controllo intelligente delle app di Windows blocca i Python non firmati (es. quelli che scarica uv):
+# nel pacchetto va solo il Python ufficiale di python.org, firmato dalla Python Software Foundation
+$pyDll = Get-ChildItem $pyHome -File | Where-Object { $_.Name -match '^python3\d+\.dll$' } | Select-Object -First 1
+if (-not $pyDll -or (Get-AuthenticodeSignature $pyDll.FullName).Status -ne 'Valid') {
+    throw "Il Python del venv ($pyHome) non è firmato: Controllo intelligente delle app lo bloccherebbe. Rifai il venv con il Python ufficiale di python.org: uv venv --python 'C:\Program Files\Python313\python.exe' <venv>"
+}
 $py = Join-Path $stage 'python'
 Robo $pyHome $py @('/XD', 'test', 'tests', 'idlelib', 'tkinter', 'turtledemo', 'tcl', 'include', 'libs', 'Scripts',
                    'ensurepip', 'lib2to3', 'site-packages', '__phello__', 'pydoc_data',
@@ -131,8 +137,6 @@ $portZip = Join-Path $dist "tk-widget-$version-portatile.zip"
 & "$pyHome\python.exe" -c $zipCode (Join-Path $stageRoot 'pack') $portZip
 if ($LASTEXITCODE -ne 0) { throw 'ZIP portatile fallito' }
 
-# installer exe (modello comune tk-software\strumenti\tk-setup.cs): dentro c'è lo ZIP di aggiornamento
-$csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $sizeKb = [int]((Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
 $map = [ordered]@{
     NAME = 'tk-widget'
@@ -151,20 +155,18 @@ $map = [ordered]@{
     VERSION = $version
     SIZEKB = "$sizeKb"
 }
-$setupSrc = Get-Content "$PSScriptRoot\setup.cs" -Raw -Encoding UTF8
-foreach ($k in $map.Keys) { $setupSrc = $setupSrc.Replace("@@$k@@", [string]$map[$k]) }
-$genSrc = Join-Path $stageRoot 'setup.cs'
-[IO.File]::WriteAllText($genSrc, $setupSrc, (New-Object Text.UTF8Encoding($true)))
-$setupExe = Join-Path $dist "tk-widget-setup-$version.exe"
-& $csc /nologo /optimize+ /target:winexe /platform:anycpu /win32icon:"$root\assets\tk-widget.ico" `
-    /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Core.dll `
-    /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll `
-    /resource:"$updateZip",payload.zip /out:"$setupExe" $genSrc
-if ($LASTEXITCODE -ne 0) { throw 'Compilazione installer fallita' }
+# --- ZIP di installazione: niente setup.exe, Controllo intelligente delle app di Windows lo blocca (exe nuovo e non
+#     firmato). Installa tk_installa.py col pythonw.exe del pacchetto, firmato. Impostazioni prese da $map.
+$cfgInstalla = @{ versione = $version; nome = $map.NAME; slug = $map.SLUG; motto = [string]$map.TAGLINE; accento = $map.ACCENT
+    icona = $map.ICON; dati = $map.DATADIR; collegamento = $map.LNK; collegamento_vecchio = $map.LEGACYLNK; chiave = $map.UNINSTALLKEY }
+foreach ($k in @{ REGKEYS = 'chiavi_registro'; REGAPPS = 'app_registrate'; EXTRADATA = 'dati_extra' }.GetEnumerator()) {
+    if ($map.Contains($k.Key) -and $map[$k.Key]) { $cfgInstalla[$k.Value] = @(([string]$map[$k.Key]).Split(';') | Where-Object { $_ }) }
+}
+$installZip = & "$env:USERPROFILE\Dropbox\CLAUDE\tk-software\librerie\tk_zip_installa.ps1" -Stage $stage -Dist $dist -PyHome $pyHome -Cfg $cfgInstalla
 
 $sha = (Get-FileHash $updateZip -Algorithm SHA256).Hash.ToLower()
 Write-Host "== Creati:"
-Write-Host "   $setupExe ($([math]::Round((Get-Item $setupExe).Length/1MB,1)) MB)"
+Write-Host "   $installZip ($([math]::Round((Get-Item $installZip).Length/1MB,1)) MB)"
 Write-Host "   $portZip ($([math]::Round((Get-Item $portZip).Length/1MB,1)) MB)"
 Write-Host "   $updateZip"
 Write-Host "   sha256 aggiornamento: $sha"

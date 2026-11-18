@@ -552,8 +552,44 @@ def _collaudo(secondi=8.0):
     return 0
 
 
+def _prova_aggiornamento(argomenti):
+    """--update-test <manifest> [--no-relaunch]: scarica e applica un aggiornamento senza finestre (build Mac e Linux)."""
+    from tkwidget.util import is_installed, log_dir
+    url = argomenti[argomenti.index("--update-test") + 1]
+    registro = os.path.join(log_dir(), "update-test.log")
+
+    def scrivi(testo):
+        with open(registro, "a", encoding="utf-8") as fh:
+            fh.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {testo}\n")
+
+    try:
+        m = updater.fetch_manifest(url)
+        scrivi(f"manifest {m['version']} (installata {VERSION})")
+        if not updater.is_newer(m["version"]):
+            scrivi("nessun aggiornamento")
+            return 0
+        pacchetto = updater.asset_for(m)
+        if pacchetto is None:
+            scrivi(f"aggiornamento rifiutato: nessun file firmato valido per {updater.platform_key()}")
+            return 2
+        dest = os.path.join(updater.download_dir(), os.path.basename(pacchetto["url"].split("?")[0]))
+        updater.download(pacchetto["url"], dest, pacchetto.get("sha256"))
+        scrivi(f"scaricato e verificato: {dest}")
+        if not is_installed():
+            scrivi("versione di sviluppo: aggiornamento non applicato")
+            return 3
+        updater.apply_update(dest, relaunch="--no-relaunch" not in argomenti, new_version=m["version"])
+        scrivi("installazione avviata")
+        return 0
+    except Exception as exc:
+        scrivi(f"ERRORE: {exc}")
+        return 1
+
+
 def main(argomenti=None):
     argomenti = list(sys.argv[1:] if argomenti is None else argomenti)
+    if "--update-test" in argomenti:
+        return _prova_aggiornamento(argomenti)
     if "--installa" in argomenti:
         from tkwidget.installazione import FinestraInstalla
         app = QApplication(sys.argv)

@@ -1,0 +1,15 @@
+tk-widget per Mac — installazione
+==================================
+
+tk-widget è software libero e gratuito, sotto licenza GNU AGPL-3.0.
+Codice sorgente: https://github.com/tecnikgeek-repo/tk-widget-desktop
+
+1. Trascina «tk-widget» sulla cartella «Applicazioni».
+2. Apri tk-widget da Applicazioni. La prima volta il Mac può dire che non è stato verificato:
+   Impostazioni di Sistema → Privacy e sicurezza → in fondo «Apri comunque».
+3. I riquadri compaiono sul lato dello schermo. tk-widget non sta nel Dock: lo comandi dalla sua icona
+   nella barra dei menu, in alto a destra (Impostazioni, Esci).
+
+Si aggiorna da solo: quando esce una nuova versione te la propone.
+
+TecnikGeek - https://pietrodefilippis.it

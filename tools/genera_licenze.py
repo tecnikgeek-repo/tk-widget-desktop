@@ -18,7 +18,10 @@ RADICI = ["pyside6-essentials", "psutil"]
 RADICI_LINUX = []
 # librerie native prese dai pacchetti Ubuntu (apt-get download, vedi linux/build_linux.sh): cartella
 # build/linux-libs/<pacchetto>/ con il file «copyright» di Debian e «versione»
-NATIVE_LINUX = []
+NATIVE_LINUX = [
+    ("libxcb-cursor0", "libxcb-cursor (libxcb-cursor.so.0, serve a Qt con X11)", "MIT/X11",
+     "https://gitlab.freedesktop.org/xorg/lib/libxcb-cursor"),
+]
 QT_SORGENTE = ("https://download.qt.io/official_releases/QtForPython/ e "
                "https://code.qt.io/cgit/pyside/pyside-setup.git")
 # librerie native che stanno DENTRO alcuni pacchetti Python
