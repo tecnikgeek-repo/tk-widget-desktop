@@ -31,23 +31,9 @@ def icona_del_programma():
 
 
 def icona_vassoio(misura=64):
-    """Icona del programma: lastre bianche su fondo viola."""
-    pm = QPixmap(misura, misura)
-    pm.fill(Qt.GlobalColor.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.scale(misura / 64, misura / 64)
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QColor("#8b5cf6"))
-    p.drawRoundedRect(QRectF(2, 2, 60, 60), 16, 16)
-    p.setBrush(QColor(255, 255, 255, 70))
-    p.drawRoundedRect(QRectF(14, 13, 36, 10), 5, 5)
-    p.setBrush(QColor(255, 255, 255, 240))
-    p.drawRoundedRect(QRectF(14, 28, 36, 10), 5, 5)
-    p.setBrush(QColor(255, 255, 255, 150))
-    p.drawRoundedRect(QRectF(14, 43, 22, 8), 4, 4)
-    p.end()
-    return QIcon(pm)
+    """Icona del programma."""
+    from tkwidget.icona_app import immagine
+    return QIcon(QPixmap.fromImage(immagine(misura)))
 
 
 class Programma:
