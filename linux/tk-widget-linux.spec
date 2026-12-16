@@ -1,17 +1,15 @@
 # -*- mode: python -*-
 # PyInstaller: crea la cartella «dist/tk-widget» per Linux, poi build_linux.sh la mette nell'AppImage.
 # Uso: pyinstaller --noconfirm --clean linux/tk-widget-linux.spec
+import glob
 import os
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 
 # cartella «licenze» preparata da tools/genera_licenze.py --linux (vedi build_linux.sh): finisce in _internal/licenze
 LICENZE = os.path.join(ROOT, "build", "licenze")
-# libxcb-cursor serve a Qt con X11 e manca in Ubuntu di base (presa con apt-get download, non installata)
-LIBS = os.path.join(ROOT, "build", "linux-libs")
-extra_bin = []
-if os.path.isfile(os.path.join(LIBS, "libxcb-cursor0", "libxcb-cursor.so.0")):
-    extra_bin.append((os.path.join(LIBS, "libxcb-cursor0", "libxcb-cursor.so.0"), "."))
+# librerie di Qt per X11 (MIT/X11), messe nel pacchetto da librerie_x11.sh
+extra_bin = [(f, ".") for f in sorted(glob.glob(os.path.join(ROOT, "build", "x11", "lib", "*")))]
 
 datas = [(os.path.join(ROOT, "assets"), "assets")]
 if os.path.isdir(LICENZE):

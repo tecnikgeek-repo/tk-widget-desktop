@@ -25,19 +25,7 @@ python -m pip install --quiet "pyside6-essentials==6.12.*" psutil certifi pyinst
 
 mkdir -p dist build
 echo "== librerie native dai pacchetti Ubuntu (prese, non installate)"
-LIBS="$ROOT/build/linux-libs"
-rm -rf "$LIBS" && mkdir -p "$LIBS/libxcb-cursor0"
-if (cd "$LIBS/libxcb-cursor0" && apt-get download libxcb-cursor0 >/dev/null 2>&1 && dpkg-deb -x libxcb-cursor0_*.deb x); then
-    f="$(find "$LIBS/libxcb-cursor0/x" -name 'libxcb-cursor.so.0.*' -type f | head -n 1)"
-    cp "$f" "$LIBS/libxcb-cursor0/libxcb-cursor.so.0"
-    cp "$LIBS/libxcb-cursor0/x/usr/share/doc/libxcb-cursor0/copyright" "$LIBS/libxcb-cursor0/copyright" 2>/dev/null || true
-    dpkg-deb -f "$LIBS"/libxcb-cursor0/libxcb-cursor0_*.deb Version > "$LIBS/libxcb-cursor0/versione"
-    rm -rf "$LIBS/libxcb-cursor0/x" "$LIBS"/libxcb-cursor0/*.deb
-    echo "   libxcb-cursor0 $(cat "$LIBS/libxcb-cursor0/versione")"
-else
-    rm -rf "$LIBS/libxcb-cursor0"
-    echo "   ATTENZIONE: libxcb-cursor0 non disponibile (Qt andrà solo con Wayland)"
-fi
+bash linux/librerie_x11.sh
 
 echo "== programma"
 rm -rf build/tk-widget-linux dist/tk-widget
@@ -97,6 +85,8 @@ rm -f "$SHOT"
     > "$ROOT/dist/selftest-linux-$ARCH.txt" 2>&1 || true
 [ -s "$SHOT" ] || { echo "SELFTEST FALLITO: il programma non si avvia"; cat "$ROOT/dist/selftest-linux-$ARCH.txt"; exit 1; }
 echo "   selftest OK"
+
+bash linux/prova_x11.sh "$OUT" --foto FOTO 320 1000 --vere
 
 if [ "${SKIP_UPDATE_TEST:-0}" != "1" ]; then
     echo "== test aggiornamento automatico"
