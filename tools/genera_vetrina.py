@@ -13,7 +13,7 @@ import tempfile
 from PIL import Image, ImageDraw, ImageFilter
 
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LARGA, ALTA = 1760, 1000
+LARGA, ALTA = 1060, 810
 
 
 def foto(destinazione, riquadri, larghezza, altezza=0, testata=False):
@@ -36,9 +36,9 @@ def scrivania():
     """Sfondo «notte con aurora», come la barra."""
     fondo = Image.new("RGB", (LARGA, ALTA), (10, 14, 28))
     disegno = ImageDraw.Draw(fondo, "RGBA")
-    for centro, colore, raggio in (((330, 180), (139, 92, 246, 70), 620),
-                                   ((1500, 760), (34, 211, 238, 55), 680),
-                                   ((950, 980), (244, 114, 182, 42), 520)):
+    for centro, colore, raggio in (((200, 150), (139, 92, 246, 70), 620),
+                                   ((900, 620), (34, 211, 238, 55), 680),
+                                   ((570, 800), (244, 114, 182, 42), 520)):
         disegno.ellipse((centro[0] - raggio, centro[1] - raggio, centro[0] + raggio, centro[1] + raggio),
                         fill=colore)
     return fondo.filter(ImageFilter.GaussianBlur(160)).convert("RGBA")
@@ -62,8 +62,8 @@ def main():
 
     scena = scrivania()
     posa(scena, barra, LARGA - 300 - 60, 60)
-    posa(scena, programmi, 170, 150)
-    posa(scena, dischi, 640, 520)
+    posa(scena, programmi, 60, 90)
+    posa(scena, dischi, 300, 420)
 
     fuori = os.path.join(RADICE, "docs", "screenshot.png")
     scena.convert("RGB").save(fuori)
