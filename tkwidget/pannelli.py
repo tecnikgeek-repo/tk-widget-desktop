@@ -28,9 +28,9 @@ QLabel#grande { color:#f1f5f9; font-size:22px; font-weight:300; }
 QPushButton { background:rgba(255,255,255,20); border:1px solid rgba(255,255,255,30);
               border-radius:9px; padding:7px 14px; color:#e2e8f0; font-weight:600; }
 QPushButton:hover { background:rgba(255,255,255,38); }
-QPushButton#accento { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #8b5cf6,stop:1 #7c3aed);
+QPushButton#accento { background:#7c3aed;
                       border:0; color:#fff; font-weight:800; }
-QPushButton#accento:hover { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #a78bfa,stop:1 #8b5cf6); }
+QPushButton#accento:hover { background:#6d28d9; }
 QPushButton:disabled { color:#64748b; background:rgba(255,255,255,12); }
 """
 

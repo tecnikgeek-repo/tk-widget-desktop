@@ -5,7 +5,7 @@ Ogni cambio si vede subito sulla barra: non ci sono «OK» e «Annulla» da rico
 import time
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QProgressBar,
                                QPushButton, QScrollArea, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
@@ -27,7 +27,7 @@ GRAY_500 = "#64748b"
 STILE = f"""
 QWidget#radice {{ background:#eef1f7; }}
 QWidget {{ font-size:13px; color:{NAVY}; font-family:"Segoe UI","Inter","Helvetica Neue",sans-serif; }}
-QFrame#testata {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {NAVY},stop:0.6 #1b2a4a,stop:1 #3b2a6a);
+QFrame#testata {{ background:{NAVY};
                   border-radius:0px; }}
 QLabel#marchio {{ color:#fff; font-size:19px; font-weight:800; }}
 QLabel#versione {{ color:{GRAY_300}; font-size:11px; }}
@@ -51,7 +51,7 @@ QSlider {{ min-height:28px; background:transparent; }}
 QPushButton {{ background:#fff; border:1px solid {GRAY_300}; border-radius:9px; padding:0 16px;
                min-height:34px; font-weight:600; }}
 QPushButton:hover {{ background:{GRAY_100}; }}
-QPushButton#accento {{ background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {ACCENT},stop:1 {ACCENT_D});
+QPushButton#accento {{ background:{ACCENT_D};
                        border:0; color:#fff; font-weight:800; }}
 QPushButton#mini {{ min-width:28px; max-width:28px; min-height:28px; max-height:28px; padding:0;
                     border-radius:8px; font-weight:800; color:{GRAY_500}; }}
@@ -63,7 +63,7 @@ QFrame#caffe {{ background:#fef3c7; border:1px solid #fde68a; border-radius:12px
 QPushButton#caffebtn {{ background:#f59e0b; border:0; color:#fff; font-weight:800; }}
 QPushButton#caffebtn:hover {{ background:#d97706; }}
 QProgressBar {{ background:{GRAY_200}; border:0; border-radius:4px; }}
-QProgressBar::chunk {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 {NAVY},stop:1 {ACCENT});
+QProgressBar::chunk {{ background:{ACCENT};
                        border-radius:4px; }}
 QScrollArea {{ background:transparent; border:0; }}
 QScrollBar:vertical {{ background:transparent; width:10px; margin:2px; }}
@@ -169,10 +169,7 @@ class Cursore(QSlider):
         x = self._x_del_manico()
         if x > binario.left():
             pieno = QRectF(binario.left(), binario.top(), x - binario.left(), binario.height())
-            sfumatura = QLinearGradient(pieno.topLeft(), pieno.topRight())
-            sfumatura.setColorAt(0.0, QColor(NAVY))
-            sfumatura.setColorAt(1.0, QColor(ACCENT))
-            p.setBrush(sfumatura)
+            p.setBrush(QColor(ACCENT))
             p.drawRoundedRect(pieno, 3, 3)
 
         p.setBrush(QColor("#ffffff"))

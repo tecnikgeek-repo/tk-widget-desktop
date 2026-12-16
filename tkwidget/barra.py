@@ -6,8 +6,7 @@ ingrandite si fermano prima e non le finiscono sotto.
 import time
 
 from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, QRect, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import (QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap,
-                           QRadialGradient)
+from PySide6.QtGui import (QColor, QPainter, QPainterPath, QPen, QPixmap)
 from PySide6.QtWidgets import QApplication, QMenu, QScrollArea, QVBoxLayout, QWidget
 
 from tkwidget import grafica as g
@@ -415,17 +414,7 @@ class Barra(QWidget):
                                     raggio, raggio)
         percorso = percorso.intersected(_rettangolo(rect))
 
-        fondo = QLinearGradient(rect.topLeft(), rect.bottomLeft())
-        fondo.setColorAt(0.0, QColor(13, 18, 38, 232))
-        fondo.setColorAt(0.5, QColor(9, 13, 26, 238))
-        fondo.setColorAt(1.0, QColor(12, 15, 32, 232))
-        p.fillPath(percorso, fondo)
-
-        for centro, colore, forza in ((0.06, g.VIOLA, 70), (0.42, g.CIANO, 42), (0.86, g.ROSA, 40)):
-            alone = QRadialGradient(rect.center().x(), rect.top() + rect.height() * centro, rect.width() * 1.5)
-            alone.setColorAt(0.0, g.velato(colore, forza))
-            alone.setColorAt(1.0, g.velato(colore, 0))
-            p.fillPath(percorso, alone)
+        p.fillPath(percorso, QColor(13, 19, 34, 240))
 
         p.setPen(QPen(g.velato(QColor(255, 255, 255), 30), 1))
         p.setBrush(Qt.BrushStyle.NoBrush)

@@ -135,7 +135,7 @@ def avvia_installato(destinazione):
 # ------------------------------------------------------------------ finestra
 STILE = """
 QWidget#radice { background:#eef1f7; font-family:"Segoe UI","Inter",sans-serif; color:#0f172a; }
-QFrame#testata { background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #0f172a,stop:0.6 #1b2a4a,stop:1 #3b2a6a); }
+QFrame#testata { background:#0f172a; }
 QLabel#marchio { color:#fff; font-size:19px; font-weight:800; }
 QLabel#sotto { color:#cbd5e1; font-size:11px; }
 QFrame#card { background:#fff; border-radius:14px; }
@@ -144,11 +144,11 @@ QLabel#nota { color:#64748b; font-size:11px; }
 QPushButton { background:#fff; border:1px solid #cbd5e1; border-radius:9px; padding:0 16px;
               min-height:36px; font-weight:600; }
 QPushButton:hover { background:#f1f5f9; }
-QPushButton#accento { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #8b5cf6,stop:1 #7c3aed);
+QPushButton#accento { background:#7c3aed;
                       border:0; color:#fff; font-weight:800; }
 QPushButton#accento:disabled { background:#cbd5e1; }
 QProgressBar { background:#e2e8f0; border:0; border-radius:4px; max-height:8px; }
-QProgressBar::chunk { background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #0f172a,stop:1 #8b5cf6);
+QProgressBar::chunk { background:#8b5cf6;
                       border-radius:4px; }
 """
 

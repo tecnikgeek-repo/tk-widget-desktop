@@ -1,13 +1,11 @@
-"""Palette e pennelli della barra: vetro scuro, aurora, anelli, grafici e barre.
+"""Palette e pennelli della barra: riquadri scuri, anelli, grafici e barre.
 
 Tutto è disegnato a mano con QPainter (niente emoji e niente immagini): resta nitido a ogni misura
 e si adatta al colore del valore (verde quando il computer è tranquillo, rosso quando è sotto sforzo).
 """
-import math
-
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import (QColor, QConicalGradient, QFont, QFontMetrics, QLinearGradient, QPainter,
-                           QPainterPath, QPen, QRadialGradient)
+from PySide6.QtGui import (QColor, QFont, QFontMetrics, QPainter,
+                           QPainterPath, QPen)
 
 # ------------------------------------------------------------------ colori
 NOTTE = QColor(9, 13, 26)
@@ -74,31 +72,15 @@ def velato(colore, alfa):
 
 # ------------------------------------------------------------------ pannelli
 def vetro(p: QPainter, rect: QRectF, raggio=18, tinta=None, forza=1.0):
-    """Lastra di vetro scuro con un filo di luce in alto e un alone del colore del riquadro."""
+    """Riquadro scuro a tinta piena con un bordo sottile (`tinta` resta per i pannelli: non colora più il fondo)."""
     percorso = QPainterPath()
     percorso.addRoundedRect(rect, raggio, raggio)
 
-    sfumatura = QLinearGradient(rect.topLeft(), rect.bottomLeft())
-    sfumatura.setColorAt(0.0, velato(VETRO_ALTO, int(VETRO_ALTO.alpha() * forza)))
-    sfumatura.setColorAt(1.0, velato(VETRO, int(VETRO.alpha() * forza)))
-    p.fillPath(percorso, sfumatura)
-
-    if tinta is not None:
-        alone = QRadialGradient(QPointF(rect.center().x(), rect.top()), rect.width() * 0.9)
-        alone.setColorAt(0.0, velato(tinta, int(46 * forza)))
-        alone.setColorAt(1.0, velato(tinta, 0))
-        p.fillPath(percorso, alone)
+    p.fillPath(percorso, velato(VETRO_ALTO, min(255, int(VETRO_ALTO.alpha() * forza))))
 
     p.setPen(QPen(BORDO, 1))
     p.setBrush(Qt.BrushStyle.NoBrush)
     p.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), raggio, raggio)
-
-    luce = QLinearGradient(rect.topLeft(), rect.topRight())
-    luce.setColorAt(0.0, velato(QColor(255, 255, 255), 0))
-    luce.setColorAt(0.5, velato(QColor(255, 255, 255), 60))
-    luce.setColorAt(1.0, velato(QColor(255, 255, 255), 0))
-    p.setPen(QPen(luce, 1))
-    p.drawLine(QPointF(rect.left() + raggio, rect.top() + 0.5), QPointF(rect.right() - raggio, rect.top() + 0.5))
 
 
 def titolo(p: QPainter, x, y, testo, tinta):
@@ -113,7 +95,7 @@ def titolo(p: QPainter, x, y, testo, tinta):
 
 # ------------------------------------------------------------------ anelli e barre
 def anello(p: QPainter, centro: QPointF, raggio, valore, tinta, spessore=9, fondo=36):
-    """Anello di avanzamento con sfumatura circolare, aperto in basso come un tachimetro."""
+    """Anello di avanzamento a tinta piena, aperto in basso come un tachimetro."""
     inizio, arco = 225.0, -270.0
     rect = QRectF(centro.x() - raggio, centro.y() - raggio, raggio * 2, raggio * 2)
 
@@ -126,29 +108,14 @@ def anello(p: QPainter, centro: QPointF, raggio, valore, tinta, spessore=9, fond
     quota = max(0.0, min(100.0, valore)) / 100.0
     if quota <= 0.004:
         return
-    sfumatura = QConicalGradient(centro, inizio)
-    sfumatura.setColorAt(0.0, chiaro(tinta, 0.45))
-    sfumatura.setColorAt(0.40, tinta)
-    sfumatura.setColorAt(0.75, mescola(tinta, VIOLA, 0.35))
-    sfumatura.setColorAt(1.0, chiaro(tinta, 0.45))
-    penna = QPen(sfumatura, spessore)
+    penna = QPen(tinta, spessore)
     penna.setCapStyle(Qt.PenCapStyle.RoundCap)
     p.setPen(penna)
     p.drawArc(rect, int(inizio * 16), int(arco * quota * 16))
 
-    # puntino luminoso in cima all'arco
-    angolo = math.radians(inizio + arco * quota)
-    punta = QPointF(centro.x() + math.cos(angolo) * raggio, centro.y() - math.sin(angolo) * raggio)
-    alone = QRadialGradient(punta, spessore * 1.6)
-    alone.setColorAt(0.0, velato(chiaro(tinta, 0.6), 190))
-    alone.setColorAt(1.0, velato(tinta, 0))
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(alone)
-    p.drawEllipse(punta, spessore * 1.6, spessore * 1.6)
-
 
 def barra(p: QPainter, rect: QRectF, valore, tinta, raggio=None, fondo=30):
-    """Barretta orizzontale con fondo smorzato e riempimento sfumato."""
+    """Barretta orizzontale con fondo smorzato e riempimento pieno."""
     raggio = rect.height() / 2 if raggio is None else raggio
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(velato(QColor(255, 255, 255), fondo))
@@ -158,10 +125,7 @@ def barra(p: QPainter, rect: QRectF, valore, tinta, raggio=None, fondo=30):
         return
     larga = max(rect.height(), rect.width() * quota)
     pieno = QRectF(rect.left(), rect.top(), larga, rect.height())
-    sfumatura = QLinearGradient(pieno.topLeft(), pieno.topRight())
-    sfumatura.setColorAt(0.0, mescola(tinta, VIOLA, 0.30))
-    sfumatura.setColorAt(1.0, chiaro(tinta, 0.22))
-    p.setBrush(sfumatura)
+    p.setBrush(tinta)
     p.drawRoundedRect(pieno, raggio, raggio)
 
 
@@ -205,7 +169,7 @@ def griglia(p: QPainter, rect: QRectF, quante=3):
 
 
 def grafico(p: QPainter, rect: QRectF, valori, tinta, massimo=None, riempi=True, spessore=1.6):
-    """Andamento degli ultimi minuti: linea morbida con area sfumata sotto."""
+    """Andamento degli ultimi minuti: linea morbida con area tenue sotto."""
     if not valori:
         return
     rect = QRectF(rect.left(), rect.top(), rect.width(), rect.height() - 1.5)
@@ -229,11 +193,8 @@ def grafico(p: QPainter, rect: QRectF, valori, tinta, massimo=None, riempi=True,
         sotto.lineTo(QPointF(rect.right(), rect.bottom()))
         sotto.lineTo(QPointF(rect.left(), rect.bottom()))
         sotto.closeSubpath()
-        sfumatura = QLinearGradient(rect.topLeft(), rect.bottomLeft())
-        sfumatura.setColorAt(0.0, velato(tinta, 110))
-        sfumatura.setColorAt(1.0, velato(tinta, 0))
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(sfumatura)
+        p.setBrush(velato(tinta, 38))
         p.drawPath(sotto)
 
     penna = QPen(velato(chiaro(tinta, 0.25), 235), spessore)
@@ -254,11 +215,7 @@ def colonne(p: QPainter, rect: QRectF, valori, tinta, spazio=2.0):
         p.setBrush(velato(QColor(255, 255, 255), 26))
         p.drawRoundedRect(QRectF(x, rect.top(), larghezza, rect.height()), 2, 2)
         alta = max(3.5, rect.height() * min(100.0, valore) / 100.0)
-        sfumatura = QLinearGradient(QPointF(x, rect.bottom()), QPointF(x, rect.bottom() - alta))
-        colore = colore_carico(valore, tinta)
-        sfumatura.setColorAt(0.0, velato(colore, 150))
-        sfumatura.setColorAt(1.0, chiaro(colore, 0.25))
-        p.setBrush(sfumatura)
+        p.setBrush(colore_carico(valore, tinta))
         p.drawRoundedRect(QRectF(x, rect.bottom() - alta, larghezza, alta), 2, 2)
 
 
