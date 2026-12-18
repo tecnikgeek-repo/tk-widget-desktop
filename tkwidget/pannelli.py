@@ -145,9 +145,15 @@ class Pannello(QWidget):
         g.vetro(p, QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 16, self.tinta, 1.18)
         p.end()
 
+    def alta_giusta(self):
+        """Alta quanto serve ai testi: adjustSize() si ferma a due terzi dello schermo e li taglierebbe."""
+        self.ensurePolished()
+        self.layout().activate()
+        self.resize(self.width(), self.layout().totalHeightForWidth(self.width()))
+
     def mostra_vicino(self, riquadro):
         """Si apre accanto al riquadro, dalla parte dove c'è posto."""
-        self.adjustSize()
+        self.alta_giusta()
         schermo = (QApplication.screenAt(riquadro.mapToGlobal(QPoint(0, 0))) or
                    QApplication.primaryScreen()).availableGeometry()
         alto_sinistra = riquadro.mapToGlobal(QPoint(0, 0))
@@ -301,6 +307,7 @@ def _memoria(pannello, stato):
         else:
             esito.setText(T("Controllati {0} programmi: non c'era niente da recuperare. Tutto OK.", toccati))
             esito.setStyleSheet("color:#94a3b8;")
+        pannello.alta_giusta()
 
     bottone.clicked.connect(libera)
 
