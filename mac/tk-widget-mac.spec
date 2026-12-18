@@ -45,7 +45,7 @@ app = BUNDLE(
         "CFBundleVersion": VERSION,
         "NSHighResolutionCapable": True,
         "CFBundleDevelopmentRegion": "it",
-        "CFBundleLocalizations": ["it"],
+        "CFBundleLocalizations": ["en", "fr", "es", "ru", "zh-Hans", "it"],
         "CFBundleAllowMixedLocalizations": True,
         "NSHumanReadableCopyright": "© 2026 Pietro De Filippis (TecnikGeek) - software libero AGPL-3.0",
         "LSApplicationCategoryType": "public.app-category.utilities",

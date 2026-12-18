@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap10 desktop rescap">
+  <Identity Name="@NOME@" Publisher="@EDITORE@" Version="@VERSIONE@" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>@TITOLO@</DisplayName>
+    <PublisherDisplayName>@EDITORE_VISIBILE@</PublisherDisplayName>
+    <Logo>Store\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="fr-FR" />
+    <Resource Language="es-ES" />
+    <Resource Language="ru-RU" />
+    <Resource Language="zh-CN" />
+    <Resource Language="it-IT" />
+  </Resources>
+  <Applications>
+    <Application Id="TkWidget" Executable="tk-widget.exe"
+                 uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
+      <uap:VisualElements DisplayName="@TITOLO@" Description="ms-resource:Descrizione"
+                          BackgroundColor="transparent" Square150x150Logo="Store\Square150x150Logo.png" Square44x44Logo="Store\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Store\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- avvio con Windows: spento finché l'utente non lo accende dal programma (tkwidget/avvio_store.py) -->
+        <desktop:Extension Category="windows.startupTask" Executable="tk-widget.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="TkWidgetAvvio" Enabled="false" DisplayName="tk-widget" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

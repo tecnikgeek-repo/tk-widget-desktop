@@ -36,7 +36,7 @@ for it, voci in TESTI.items():
             errori.append(f"segnaposto diversi ({codice}): {it!r}")
 catalogo = Visti((k, k) for k in TESTI)
 n = 0
-for f in sorted(glob.glob(os.path.join(ROOT, "tkwidget", "*.py"))):
+for f in sorted(glob.glob(os.path.join(ROOT, "tkwidget", "*.py"))) + [os.path.join(ROOT, "pacchetti", "store", "fai_msix.py")]:
     with open(f, encoding="utf-8") as fh:
         albero = ast.parse(fh.read())
     for x in ast.walk(albero):

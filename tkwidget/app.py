@@ -612,6 +612,11 @@ def _lingua_di_qt(app):
 
 def main(argomenti=None):
     argomenti = list(sys.argv[1:] if argomenti is None else argomenti)
+    if "--esito" in argomenti:
+        # collaudi del programma compilato, che non ha una console: quello che racconta va in un file
+        i = argomenti.index("--esito")
+        sys.stdout = sys.stderr = open(argomenti[i + 1], "w", encoding="utf-8", buffering=1)
+        del argomenti[i:i + 2]
     if "--update-test" in argomenti:
         return _prova_aggiornamento(argomenti)
     if "--installa" in argomenti and not da_store():   # nello Store installa Windows

@@ -7,3 +7,8 @@ dist/
 Dati/
 *.spec.bak
 *.png.prova
+compilato/
+msix/
+msix-risorse/
+msix-priconfig.xml
+prove/
