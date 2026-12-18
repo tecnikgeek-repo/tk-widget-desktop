@@ -31,6 +31,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 10
         run: |
+          $env:TKWIDGET_DATA = "$env:RUNNER_TEMP\dati-compilato"  # niente avanzi in %LOCALAPPDATA%\tk-widget, la cartella della versione Store
           $p = Start-Process compilato\tk-widget\tk-widget.exe -ArgumentList '--esito',"`"$PWD\dist\compilato.txt`"",'--collaudo','10' -PassThru
           if (-not $p.WaitForExit(120000)) { throw "il programma compilato non risponde" }
           Get-Content dist\compilato.txt -Encoding utf8
@@ -67,6 +68,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
+          if (Test-Path "$env:LOCALAPPDATA\tk-widget") { throw 'ci sono già impostazioni in AppData: la prova del passaggio non vale' }
           # impostazioni di chi usava la versione scaricata dal sito
           $sito = "$env:LOCALAPPDATA\Programs\tk-widget\Dati"
           New-Item -ItemType Directory -Force $sito | Out-Null
