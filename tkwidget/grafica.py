@@ -7,6 +7,8 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (QColor, QFont, QFontMetrics, QPainter,
                            QPainterPath, QPen)
 
+from tkwidget.lingua import FAMIGLIE_CINESI
+
 # ------------------------------------------------------------------ colori
 NOTTE = QColor(9, 13, 26)
 VETRO = QColor(15, 23, 42, 212)
@@ -27,8 +29,8 @@ TESTO = QColor("#f1f5f9")
 TESTO_2 = QColor("#94a3b8")
 TESTO_3 = QColor("#64748b")
 
-FAMIGLIE = ["Segoe UI Variable Display", "Segoe UI", "Inter", "SF Pro Display", "Helvetica Neue",
-            "Ubuntu", "Noto Sans", "DejaVu Sans"]
+FAMIGLIE = ["Segoe UI Variable Display", "Segoe UI"] + FAMIGLIE_CINESI + [
+    "Inter", "SF Pro Display", "Helvetica Neue", "Ubuntu", "Noto Sans", "DejaVu Sans"]
 
 
 def font(px, peso=500, spaziatura=0.0):

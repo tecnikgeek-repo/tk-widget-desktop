@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
 from tkwidget import APP_TITLE, AUTHOR, AUTHOR_URL, VERSION
+from tkwidget.lingua import CINESE_CSS, T
 from tkwidget.util import APP_ROOT, IS_WIN, asset
 
 CHIAVE_DISINSTALLA = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\tk-widget"
@@ -61,7 +62,7 @@ def installa(destinazione=None, avvia_con_windows=True, avanzamento=None):
         if avanzamento:
             avanzamento(testo, quanto)
 
-    dillo("Copio i file…", 10)
+    dillo(T("Copio i file…"), 10)
     if os.path.isdir(arrivo):
         vecchia = arrivo + ".vecchia"
         shutil.rmtree(vecchia, ignore_errors=True)
@@ -78,28 +79,28 @@ def installa(destinazione=None, avvia_con_windows=True, avanzamento=None):
         shutil.rmtree(vecchia, ignore_errors=True)
     os.makedirs(os.path.join(destinazione, "Dati"), exist_ok=True)
 
-    dillo("Creo i collegamenti…", 65)
+    dillo(T("Creo i collegamenti…"), 65)
     from tkwidget import collegamenti
     pythonw = os.path.join(arrivo, "python", "pythonw.exe")
     avvio = os.path.join(arrivo, "run.py")
     icona = os.path.join(arrivo, "assets", "tk-widget.ico")
     menu = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs",
                         f"{APP_TITLE}.lnk")
-    collegamenti.scrivi(menu, pythonw, f'"{avvio}"', arrivo, "I riquadri del tuo computer", icona)
+    collegamenti.scrivi(menu, pythonw, f'"{avvio}"', arrivo, T("I riquadri del tuo computer"), icona)
     partenza = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu",
                             "Programs", "Startup", f"{APP_TITLE}.lnk")
     if avvia_con_windows:
         collegamenti.scrivi(partenza, pythonw, f'"{avvio}" --in-sottofondo', arrivo,
-                            "I riquadri del tuo computer", icona)
+                            T("I riquadri del tuo computer"), icona)
     elif os.path.isfile(partenza):
         os.remove(partenza)
 
-    dillo("Registro il programma…", 85)
+    dillo(T("Registro il programma…"), 85)
     disinstalla_cmd = os.path.join(destinazione, f"Disinstalla {APP_TITLE}.cmd")
     with open(disinstalla_cmd, "w", encoding="ascii", errors="replace", newline="\r\n") as fh:
         fh.write(SCRIPT_DISINSTALLA)
     _scrivi_registro(destinazione, disinstalla_cmd, icona)
-    dillo("Fatto.", 100)
+    dillo(T("Fatto."), 100)
     return destinazione
 
 
@@ -134,7 +135,7 @@ def avvia_installato(destinazione):
 
 # ------------------------------------------------------------------ finestra
 STILE = """
-QWidget#radice { background:#eef1f7; font-family:"Segoe UI","Inter",sans-serif; color:#0f172a; }
+QWidget#radice { background:#eef1f7; font-family:"Segoe UI",@CINESE@"Inter",sans-serif; color:#0f172a; }
 QFrame#testata { background:#0f172a; }
 QLabel#marchio { color:#fff; font-size:19px; font-weight:800; }
 QLabel#sotto { color:#cbd5e1; font-size:11px; }
@@ -150,7 +151,7 @@ QPushButton#accento:disabled { background:#cbd5e1; }
 QProgressBar { background:#e2e8f0; border:0; border-radius:4px; max-height:8px; }
 QProgressBar::chunk { background:#8b5cf6;
                       border-radius:4px; }
-"""
+""".replace("@CINESE@", CINESE_CSS)
 
 
 class _Lavoro(QThread):
@@ -177,7 +178,7 @@ class FinestraInstalla(QWidget):
         super().__init__(parent)
         self.setObjectName("radice")
         self.setStyleSheet(STILE)
-        self.setWindowTitle(f"Installazione di {APP_TITLE}")
+        self.setWindowTitle(T("Installazione di {0}", APP_TITLE))
         self.setFixedSize(520, 330)
         self.dove = None
 
@@ -197,7 +198,7 @@ class FinestraInstalla(QWidget):
         testo.setSpacing(2)
         nome = QLabel(APP_TITLE)
         nome.setObjectName("marchio")
-        sotto = QLabel(f"versione {VERSION} · i riquadri del tuo computer")
+        sotto = QLabel(T("versione {0} · i riquadri del tuo computer", VERSION))
         sotto.setObjectName("sotto")
         testo.addWidget(nome)
         testo.addWidget(sotto)
@@ -207,8 +208,8 @@ class FinestraInstalla(QWidget):
         corpo = QVBoxLayout()
         corpo.setContentsMargins(22, 20, 22, 20)
         corpo.setSpacing(12)
-        self.spiega = QLabel("tk-widget verrà installato per te soltanto, senza chiedere i permessi "
-                             "di amministratore, in:")
+        self.spiega = QLabel(T("tk-widget verrà installato per te soltanto, senza chiedere i permessi "
+                               "di amministratore, in:"))
         self.spiega.setObjectName("campo")
         self.spiega.setWordWrap(True)
         corpo.addWidget(self.spiega)
@@ -221,8 +222,8 @@ class FinestraInstalla(QWidget):
         self.avanzamento.setTextVisible(False)
         self.avanzamento.hide()
         corpo.addWidget(self.avanzamento)
-        self.stato = QLabel("Si aggiunge al menu Start e parte da solo a ogni accensione "
-                            "(si può cambiare nelle impostazioni).")
+        self.stato = QLabel(T("Si aggiunge al menu Start e parte da solo a ogni accensione "
+                              "(si può cambiare nelle impostazioni)."))
         self.stato.setObjectName("nota")
         self.stato.setWordWrap(True)
         corpo.addWidget(self.stato)
@@ -231,10 +232,10 @@ class FinestraInstalla(QWidget):
         pulsanti = QHBoxLayout()
         pulsanti.setSpacing(10)
         pulsanti.addStretch(1)
-        self.chiudi = QPushButton("Annulla")
+        self.chiudi = QPushButton(T("Annulla"))
         self.chiudi.clicked.connect(self.close)
         pulsanti.addWidget(self.chiudi)
-        self.vai = QPushButton("Installa adesso")
+        self.vai = QPushButton(T("Installa adesso"))
         self.vai.setObjectName("accento")
         self.vai.clicked.connect(self._installa)
         pulsanti.addWidget(self.vai)
@@ -257,19 +258,19 @@ class FinestraInstalla(QWidget):
         self.avanzamento.hide()
         if errore:
             self.vai.setEnabled(True)
-            self.stato.setText("Non è riuscita: " + errore)
+            self.stato.setText(T("L'installazione non è riuscita. Chiudi tk-widget se è aperto e riprova."))
             self.stato.setStyleSheet("color:#dc2626;")
             return
         self.dove = dove
-        self.spiega.setText("tk-widget è installato.")
-        self.stato.setText("Lo trovi nel menu Start e parte da solo a ogni accensione. "
-                           "Per toglierlo: Installazione applicazioni di Windows.")
+        self.spiega.setText(T("tk-widget è installato."))
+        self.stato.setText(T("Lo trovi nel menu Start e parte da solo a ogni accensione. "
+                             "Per toglierlo: Installazione applicazioni di Windows."))
         self.stato.setStyleSheet("color:#16a34a;")
-        self.vai.setText("Avvia tk-widget")
+        self.vai.setText(T("Avvia tk-widget"))
         self.vai.setEnabled(True)
         self.vai.clicked.disconnect()
         self.vai.clicked.connect(self._avvia)
-        self.chiudi.setText("Chiudi")
+        self.chiudi.setText(T("Chiudi"))
 
     def _avvia(self):
         avvia_installato(self.dove)

@@ -47,11 +47,63 @@ def _writable_dir(path):
         return False
 
 
+def da_store():
+    from tkwidget.store import da_store as _da_store
+    return _da_store()
+
+
+def _cartelle_della_versione_del_sito():
+    """Dove può avere le impostazioni chi usava tk-widget scaricato dal sito: la cartella «Dati»
+    dell'installazione (letta dalla voce di «Installazione applicazioni») o quella predefinita."""
+    cartelle = []
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Uninstall\tk-widget") as chiave:
+            cartelle.append(os.path.join(winreg.QueryValueEx(chiave, "InstallLocation")[0], "Dati"))
+    except OSError:
+        pass
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    cartelle.append(os.path.join(base, "Programs", APP_TITLE, "Dati"))
+    cartelle.append(os.path.join(os.path.expanduser("~"), "Documents", APP_TITLE))
+    return cartelle
+
+
+def _porta_dati_dal_sito(arrivo):
+    """Versione dello Store, primo avvio: le impostazioni della versione del sito vengono con l'utente.
+    Si copia il file una volta sola; da qui in poi le due versioni non si pestano i piedi."""
+    import shutil
+    destinazione = os.path.join(arrivo, "impostazioni.json")
+    if os.path.isfile(destinazione):
+        return
+    for cartella in _cartelle_della_versione_del_sito():
+        sorgente = os.path.join(cartella, "impostazioni.json")
+        if os.path.normcase(os.path.abspath(cartella)) != os.path.normcase(os.path.abspath(arrivo)) \
+                and os.path.isfile(sorgente):
+            try:
+                shutil.copyfile(sorgente, destinazione)
+                return
+            except OSError:
+                continue
+
+
+_DATI = None
+
+
 def data_dir():
-    """Cartella delle impostazioni. Windows: «Dati» accanto al programma. Mac: Application Support.
+    """Cartella delle impostazioni. Windows: «Dati» accanto al programma; Microsoft Store: %LOCALAPPDATA%\\tk-widget
+    (Windows la tiene nella cartella privata del pacchetto). Mac: Application Support.
     Linux: ~/.local/share/tk-widget. TKWIDGET_DATA la sostituisce (prove)."""
+    global _DATI
+    if _DATI and os.path.isdir(_DATI):
+        return _DATI
     if os.environ.get("TKWIDGET_DATA"):
         path = os.environ["TKWIDGET_DATA"]
+    elif IS_WIN and da_store():
+        # la cartella del programma (WindowsApps) è di sola lettura
+        path = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), APP_TITLE)
+        if _writable_dir(path):
+            _porta_dati_dal_sito(path)
     elif IS_MAC:
         path = os.path.join(os.path.expanduser("~"), "Library", "Application Support", APP_TITLE)
     elif IS_LINUX:
@@ -65,6 +117,7 @@ def data_dir():
     if not _writable_dir(path):
         path = os.path.join(os.path.expanduser("~"), "Documents", APP_TITLE)
         os.makedirs(path, exist_ok=True)
+    _DATI = path
     return path
 
 
@@ -78,39 +131,42 @@ def asset(nome):
     return os.path.join(getattr(sys, "_MEIPASS", APP_ROOT), "assets", nome)
 
 
-# ---------------------------------------------------------------- numeri in italiano
+# ---------------------------------------------------------------- numeri nella lingua del programma
 def misura(n, decimali=1):
-    """Byte in B/KB/MB/GB/TB con la virgola italiana."""
+    """Byte in B/KB/MB/GB/TB con i separatori e le unità della lingua (1,5 GB · 1.5 GB · 1,5 Go)."""
+    from tkwidget.lingua import UNITA, numero as _numero
     n = float(n or 0)
-    for unita in ("B", "KB", "MB", "GB", "TB"):
-        if n < 1024 or unita == "TB":
-            if unita == "B":
-                return f"{n:.0f} B"
-            return f"{n:,.{decimali}f}".replace(",", "~").replace(".", ",").replace("~", ".") + " " + unita
+    for i, unita in enumerate(UNITA):
+        if n < 1024 or i == len(UNITA) - 1:
+            if i == 0:
+                return f"{n:.0f} {unita}"
+            return _numero(n, decimali) + " " + unita
         n /= 1024
 
 
 def velocita(byte_al_secondo):
     """Velocità di rete leggibile (KB/s, MB/s)."""
-    return misura(byte_al_secondo, 1) + "/s"
+    from tkwidget.lingua import AL_SECONDO
+    return misura(byte_al_secondo, 1) + AL_SECONDO
 
 
 def numero(valore, decimali=0):
-    testo = f"{valore:,.{decimali}f}"
-    return testo.replace(",", "~").replace(".", ",").replace("~", ".")
+    from tkwidget.lingua import numero as _numero
+    return _numero(valore, decimali)
 
 
 def durata(secondi):
     """Tempo di accensione: «3 g 4 h», «5 h 12 m», «42 m»."""
+    from tkwidget.lingua import T
     secondi = int(max(0, secondi))
     giorni, resto = divmod(secondi, 86400)
     ore, resto = divmod(resto, 3600)
     minuti = resto // 60
     if giorni:
-        return f"{giorni} g {ore} h"
+        return T("{0} g {1} h", giorni, ore)
     if ore:
-        return f"{ore} h {minuti} m"
-    return f"{minuti} m"
+        return T("{0} h {1} m", ore, minuti)
+    return T("{0} m", minuti)
 
 
 # ---------------------------------------------------------------- impostazioni
@@ -185,7 +241,14 @@ def _comando_avvio():
 
 
 def avvio_automatico(acceso=None):
-    """Avvio insieme al computer. Senza argomento dice soltanto se è attivo."""
+    """Avvio insieme al computer. Senza argomento dice soltanto se è attivo.
+    Microsoft Store: lo decide l'attività di avvio del pacchetto (vedi avvio_store), niente collegamenti."""
+    if IS_WIN and da_store():
+        from tkwidget import avvio_store
+        if acceso is None:
+            return avvio_store.acceso()
+        stato = avvio_store.accendi() if acceso else avvio_store.spegni()
+        return avvio_store.acceso(stato)
     if IS_WIN:
         cartella = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows",
                                 "Start Menu", "Programs", "Startup")
@@ -246,8 +309,11 @@ def installa_voce_menu():
     """Mette «tk-widget» nel menu Start (Windows) o nel menu delle applicazioni (Linux), con la sua
     icona. Si rifà a ogni avvio se il percorso è cambiato: così la voce resta giusta anche dopo un
     aggiornamento o uno spostamento della cartella."""
+    from tkwidget.lingua import T
     if IS_MAC:
         return False          # sul Mac il programma sta già in Applicazioni
+    if IS_WIN and da_store():
+        return False          # Microsoft Store: la voce del menu Start la mette Windows
     if IS_WIN:
         cartella = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows",
                                 "Start Menu", "Programs")
@@ -268,7 +334,7 @@ def installa_voce_menu():
     desktop = os.path.join(cartella, f"{LINUX_DESKTOP_ID}.desktop")
     comando = appimage_path() or " ".join(_comando_avvio()[:2])
     testo = "\n".join(["[Desktop Entry]", "Type=Application", "Name=tk-widget",
-                       "Comment=I riquadri del tuo computer sul lato dello schermo",
+                       "Comment=" + T("I riquadri del tuo computer sul lato dello schermo"),
                        "Exec=" + comando, "Icon=" + asset("tk-widget-256.png"),
                        "Categories=Utility;System;Monitor;", "Terminal=false", ""])
     try:
@@ -294,7 +360,8 @@ def _collegamento_gia_giusto(lnk, bersaglio, argomenti):
 def _scrivi_collegamento(lnk, bersaglio, argomenti, icona=""):
     """Niente PowerShell: con il Controllo intelligente delle app non potrebbe creare collegamenti."""
     from tkwidget import collegamenti
-    collegamenti.scrivi(lnk, bersaglio, argomenti, APP_ROOT, "I riquadri del tuo computer", icona)
+    from tkwidget.lingua import T
+    collegamenti.scrivi(lnk, bersaglio, argomenti, APP_ROOT, T("I riquadri del tuo computer"), icona)
 
 
 def riavvia():

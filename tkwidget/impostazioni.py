@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLa
 from tkwidget import APP_TITLE, AUTHOR_URL, DONATION_URL, URL_SORGENTE, VERSION
 from tkwidget import riquadri as R
 from tkwidget import updater
+from tkwidget.lingua import CINESE_CSS, LINGUA, LINGUE, T, in_lingua
+from tkwidget.store import da_store
 from tkwidget.util import IS_WIN, avvio_automatico, data_dir, is_installed
 
 NAVY = "#0f172a"
@@ -26,7 +28,7 @@ GRAY_500 = "#64748b"
 
 STILE = f"""
 QWidget#radice {{ background:#eef1f7; }}
-QWidget {{ font-size:13px; color:{NAVY}; font-family:"Segoe UI","Inter","Helvetica Neue",sans-serif; }}
+QWidget {{ font-size:13px; color:{NAVY}; font-family:"Segoe UI",{CINESE_CSS}"Inter","Helvetica Neue",sans-serif; }}
 QFrame#testata {{ background:{NAVY};
                   border-radius:0px; }}
 QLabel#marchio {{ color:#fff; font-size:19px; font-weight:800; }}
@@ -72,7 +74,7 @@ QScrollBar::add-line, QScrollBar::sub-line {{ height:0; }}
 """
 
 
-def _in_parole(errore, quando_manca="Per ora non c'è nessun aggiornamento pubblicato."):
+def _in_parole(errore, quando_manca=None):
     """Niente errori tecnici a schermo: il dettaglio finisce nel registro, all'utente una frase chiara."""
     testo = str(errore or "")
     try:
@@ -81,18 +83,19 @@ def _in_parole(errore, quando_manca="Per ora non c'è nessun aggiornamento pubbl
             registro.write(time.strftime("%d/%m/%Y %H:%M") + "  " + testo + "\n")
     except OSError:
         pass
+    quando_manca = quando_manca or T("Per ora non c'è nessun aggiornamento pubblicato.")
     basso = testo.lower()
     if "404" in basso or "not found" in basso or "non valida" in basso:
         return quando_manca
     if any(parola in basso for parola in ("getaddrinfo", "name or service", "temporary failure",
                                           "nodename", "unreachable", "urlopen", "timed out",
                                           "timeout", "connection")):
-        return "Non sono riuscito a collegarmi: controlla la connessione a internet."
+        return T("Non sono riuscito a collegarmi: controlla la connessione a internet.")
     if "ssl" in basso or "certificate" in basso:
-        return "Il collegamento sicuro al sito non è riuscito. Riprova più tardi."
+        return T("Il collegamento sicuro al sito non è riuscito. Riprova più tardi.")
     if "integro" in basso:
-        return "Il file scaricato non era integro: non ho installato niente. Riprova."
-    return "Non sono riuscito a controllare adesso. Riprova più tardi."
+        return T("Il file scaricato non era integro: non ho installato niente. Riprova.")
+    return T("Non sono riuscito a controllare adesso. Riprova più tardi.")
 
 
 class _Filo(QThread):
@@ -201,10 +204,11 @@ class Card(QFrame):
         self.colonna.setContentsMargins(18, 16, 18, 16)
         self.colonna.setSpacing(12)
         etichetta = QLabel(titolo.upper())
+        self.etichetta = etichetta
         etichetta.setObjectName("titolo")
         self.colonna.addWidget(etichetta)
 
-    def riga(self, testo, comando, nota=""):
+    def riga(self, testo, comando, nota="", nota_oggetto=None):
         riga = QHBoxLayout()
         riga.setSpacing(12)
         sinistra = QVBoxLayout()
@@ -212,8 +216,8 @@ class Card(QFrame):
         nome = QLabel(testo)
         nome.setObjectName("campo")
         sinistra.addWidget(nome)
-        if nota:
-            spiega = QLabel(nota)
+        if nota or nota_oggetto is not None:
+            spiega = nota_oggetto if nota_oggetto is not None else QLabel(nota)
             spiega.setObjectName("nota")
             spiega.setWordWrap(True)
             sinistra.addWidget(spiega)
@@ -234,7 +238,7 @@ class FinestraImpostazioni(QWidget):
         super().__init__(parent)
         self.imp = impostazioni
         self.setObjectName("radice")
-        self.setWindowTitle("tk-widget — Impostazioni")
+        self.setWindowTitle(T("tk-widget — Impostazioni"))
         self.setStyleSheet(STILE)
         self.setMinimumWidth(520)
 
@@ -250,6 +254,7 @@ class FinestraImpostazioni(QWidget):
         self._card_posizione()
         self._card_riquadri()
         self._card_letture()
+        self._card_lingua()
         self._card_avvio()
         self._card_aggiornamenti()
         self._card_informazioni()
@@ -268,7 +273,7 @@ class FinestraImpostazioni(QWidget):
         firma.setObjectName("nota")
         piede.addWidget(firma, 1)
         # niente «Assistenza» qui: faceva la stessa cosa di «Scrivimi» nella card Informazioni
-        chiudi = QPushButton("Chiudi")
+        chiudi = QPushButton(T("Chiudi"))
         chiudi.setObjectName("accento")
         chiudi.clicked.connect(self.hide)
         piede.addWidget(chiudi)
@@ -290,7 +295,7 @@ class FinestraImpostazioni(QWidget):
         testo.setSpacing(1)
         nome = QLabel("tk-widget")
         nome.setObjectName("marchio")
-        versione = QLabel(f"versione {VERSION} · i riquadri del tuo computer")
+        versione = QLabel(T("versione {0} · i riquadri del tuo computer", VERSION))
         versione.setObjectName("versione")
         testo.addWidget(nome)
         testo.addWidget(versione)
@@ -302,13 +307,13 @@ class FinestraImpostazioni(QWidget):
 
     # ------------------------------------------------------------ schede
     def _card_posizione(self):
-        card = Card("Posizione sullo schermo")
+        card = Card(T("Posizione sullo schermo"))
 
         lato = QComboBox()
-        lato.addItems(["A destra", "A sinistra"])
+        lato.addItems([T("A destra"), T("A sinistra")])
         lato.setCurrentIndex(0 if self.imp["lato"] != "sinistra" else 1)
         lato.currentIndexChanged.connect(lambda i: self._metti("lato", "destra" if i == 0 else "sinistra"))
-        card.riga("Lato", lato)
+        card.riga(T("Lato"), lato)
 
         schermi = QApplication.screens()
         if len(schermi) > 1:
@@ -318,27 +323,27 @@ class FinestraImpostazioni(QWidget):
                 scelta.addItem(f"{i + 1} · {geometria.width()}×{geometria.height()}")
             scelta.setCurrentIndex(min(int(self.imp["schermo"] or 0), len(schermi) - 1))
             scelta.currentIndexChanged.connect(lambda i: self._metti("schermo", i))
-            card.riga("Schermo", scelta)
+            card.riga(T("Schermo"), scelta)
 
-        self.s_larghezza = self._misura(card, "Larghezza", "larghezza", 240, 520, " px")
-        self.s_opacita = self._misura(card, "Trasparenza", "opacita", 45, 100, "%")
-        self.s_margine = self._misura(card, "Stacco dall'alto", "margine_alto", 0, 200, " px")
+        self.s_larghezza = self._misura(card, T("Larghezza"), "larghezza", 240, 520, " px")
+        self.s_opacita = self._misura(card, T("Trasparenza"), "opacita", 45, 100, "\u202f%" if LINGUA == "fr" else "%")
+        self.s_margine = self._misura(card, T("Stacco dall'alto"), "margine_alto", 0, 200, " px")
 
         sopra = Interruttore(self.imp["sopra_le_finestre"])
         sopra.cambiato.connect(lambda v: self._metti("sopra_le_finestre", v))
-        card.riga("Sempre in primo piano", sopra, "Resta visibile anche sopra le finestre aperte.")
+        card.riga(T("Sempre in primo piano"), sopra, T("Resta visibile anche sopra le finestre aperte."))
 
         if IS_WIN:
             spazio = Interruttore(self.imp["riserva_spazio"])
             spazio.cambiato.connect(lambda v: self._metti("riserva_spazio", v))
-            card.riga("Riserva il suo spazio", spazio,
-                      "Come la barra di Windows: le finestre ingrandite si fermano prima e non "
-                      "le finiscono sotto.")
+            card.riga(T("Riserva il suo spazio"), spazio,
+                      T("Come la barra di Windows: le finestre ingrandite si fermano prima e non "
+                        "le finiscono sotto."))
 
         nascondi = Interruttore(self.imp["nascondi_da_sola"])
         nascondi.cambiato.connect(lambda v: self._metti("nascondi_da_sola", v))
-        card.riga("Si ritira da sola", nascondi,
-                  "Si nasconde sul bordo e torna avvicinando il mouse (esclude lo spazio riservato).")
+        card.riga(T("Si ritira da sola"), nascondi,
+                  T("Si nasconde sul bordo e torna avvicinando il mouse (esclude lo spazio riservato)."))
 
         self.colonna.addWidget(card)
 
@@ -377,7 +382,7 @@ class FinestraImpostazioni(QWidget):
         return cursore
 
     def _card_riquadri(self):
-        card = Card("Riquadri")
+        card = Card(T("Riquadri"))
         self.lista = QVBoxLayout()
         self.lista.setSpacing(8)
         card.colonna.addLayout(self.lista)
@@ -404,9 +409,9 @@ class FinestraImpostazioni(QWidget):
             riga.addWidget(nome, 1)
             if acceso:
                 libero = chiave in dict(self.imp["liberi"] or {})
-                dove = QPushButton("in barra" if libero else "sul desktop")
+                dove = QPushButton(T("in barra") if libero else T("sul desktop"))
                 dove.setObjectName("dove")
-                dove.setToolTip("Si può anche trascinare il riquadro fuori dalla barra con il mouse")
+                dove.setToolTip(T("Si può anche trascinare il riquadro fuori dalla barra con il mouse"))
                 dove.clicked.connect(lambda _=False, c=chiave, l=libero: self._stacca(c, not l))
                 riga.addWidget(dove)
                 posizione = attivi.index(chiave)
@@ -426,41 +431,85 @@ class FinestraImpostazioni(QWidget):
             self.lista.addLayout(riga)
 
     def _card_letture(self):
-        card = Card("Letture")
+        card = Card(T("Letture"))
         scelta = QComboBox()
         valori = [0.5, 1.0, 2.0, 5.0]
-        scelta.addItems(["mezzo secondo", "ogni secondo", "ogni 2 secondi", "ogni 5 secondi"])
+        scelta.addItems([T("mezzo secondo"), T("ogni secondo"), T("ogni {0} secondi", 2), T("ogni {0} secondi", 5)])
         attuale = float(self.imp["intervallo"] or 1.0)
         scelta.setCurrentIndex(min(range(len(valori)), key=lambda i: abs(valori[i] - attuale)))
         scelta.currentIndexChanged.connect(lambda i: self._metti("intervallo", valori[i]))
-        card.riga("Ogni quanto legge", scelta, "Più spesso = numeri più vivi, un filo di processore in più.")
+        card.riga(T("Ogni quanto legge"), scelta, T("Più spesso = numeri più vivi, un filo di processore in più."))
 
         animazioni = Interruttore(self.imp["animazioni"])
         animazioni.cambiato.connect(lambda v: self._metti("animazioni", v))
-        card.riga("Movimenti morbidi", animazioni, "Barre e anelli scivolano invece di saltare.")
+        card.riga(T("Movimenti morbidi"), animazioni, T("Barre e anelli scivolano invece di saltare."))
+        self.colonna.addWidget(card)
+
+    def _card_lingua(self):
+        """Lingua del programma: automatica (quella del sistema) oppure una a scelta, italiano in fondo."""
+        from tkwidget import lingua
+        card = Card(T("Lingua"))
+        scelta = QComboBox()
+        codici = ["auto"] + [c for c, _ in LINGUE]
+        scelta.addItem(T("Automatica (lingua del sistema)"))
+        for _codice, nome in LINGUE:
+            scelta.addItem(nome)
+        attuale = lingua.scelta()
+        scelta.setCurrentIndex(codici.index(attuale) if attuale in codici else 0)
+        self.e_lingua = QLabel("")
+        self.e_lingua.hide()
+
+        def cambia(i):
+            codice = codici[i]
+            self.imp["lingua"] = codice
+            nuova = lingua.effettiva(codice)
+            if nuova == LINGUA:
+                self.e_lingua.hide()
+                return
+            # il messaggio nella lingua scelta: chi l'ha scelta la sa leggere
+            self.e_lingua.setText(in_lingua("La nuova lingua si vede alla prossima apertura di tk-widget: "
+                                            "chiudilo e riaprilo.", nuova))
+            self.e_lingua.setStyleSheet(f"color:{ACCENT_D}; font-weight:600;")
+            self.e_lingua.show()
+
+        scelta.currentIndexChanged.connect(cambia)
+        card.riga(T("Lingua del programma"), scelta, nota_oggetto=self.e_lingua)
         self.colonna.addWidget(card)
 
     def _card_avvio(self):
-        card = Card("Avvio")
+        card = Card(T("Avvio"))
         try:
             acceso = bool(avvio_automatico())
         except Exception:
             acceso = False
-        interruttore = Interruttore(acceso)
-        interruttore.cambiato.connect(self._avvio)
-        card.riga("Parti con il computer", interruttore,
-                  "La barra compare da sola a ogni accensione.")
+        self.i_avvio = Interruttore(acceso)
+        self.i_avvio.cambiato.connect(self._avvio)
+        if da_store():
+            nota = T("La barra compare da sola a ogni accensione. Si può cambiare anche da "
+                     "Impostazioni di Windows > App > Avvio.")
+        else:
+            nota = T("La barra compare da sola a ogni accensione.")
+        self.e_avvio = QLabel(nota)
+        card.riga(T("Parti con il computer"), self.i_avvio, nota_oggetto=self.e_avvio)
         self.colonna.addWidget(card)
 
     # ------------------------------------------------------------ aggiornamenti
     def _card_aggiornamenti(self):
-        card = Card("Aggiornamenti")
-        self.e_aggiornamento = QLabel(f"Hai la versione {VERSION}.")
+        card = Card(T("Aggiornamenti"))
+        if da_store():
+            # Microsoft Store: gli aggiornamenti li installa lo Store, il programma non scarica niente
+            versione = QLabel(VERSION)
+            versione.setObjectName("campo")
+            card.riga(T("Versione installata"), versione,
+                      T("Gli aggiornamenti arrivano dal Microsoft Store, in automatico."))
+            self.colonna.addWidget(card)
+            return
+        self.e_aggiornamento = QLabel(T("Hai la versione {0}.", VERSION))
         self.e_aggiornamento.setObjectName("nota")
         self.e_aggiornamento.setWordWrap(True)
-        self.b_controlla = QPushButton("Controlla ora")
+        self.b_controlla = QPushButton(T("Controlla ora"))
         self.b_controlla.clicked.connect(lambda: self.controlla_aggiornamenti(a_mano=True))
-        card.riga("Versione installata", self.b_controlla, VERSION)
+        card.riga(T("Versione installata"), self.b_controlla, VERSION)
         card.colonna.addWidget(self.e_aggiornamento)
 
         self.avanzamento = QProgressBar()
@@ -469,7 +518,7 @@ class FinestraImpostazioni(QWidget):
         self.avanzamento.hide()
         card.colonna.addWidget(self.avanzamento)
 
-        self.b_installa = QPushButton("Scarica e installa")
+        self.b_installa = QPushButton(T("Scarica e installa"))
         self.b_installa.setObjectName("accento")
         self.b_installa.hide()
         self.b_installa.clicked.connect(self._installa)
@@ -477,45 +526,45 @@ class FinestraImpostazioni(QWidget):
 
         da_solo = Interruttore(self.imp["controlla_aggiornamenti"])
         da_solo.cambiato.connect(lambda v: self._metti("controlla_aggiornamenti", v))
-        card.riga("Controlla da solo", da_solo, "Una volta al giorno, senza disturbarti: "
-                                               "te lo dice soltanto se c'è una versione nuova.")
+        card.riga(T("Controlla da solo"), da_solo, T("Una volta al giorno, senza disturbarti: "
+                                                     "te lo dice soltanto se c'è una versione nuova."))
         self.colonna.addWidget(card)
 
     def controlla_aggiornamenti(self, a_mano=False):
         """Chiede al sito se c'è una versione più nuova. In sottofondo, senza bloccare la finestra."""
         self.b_controlla.setEnabled(False)
-        self.b_controlla.setText("Sto controllando…")
+        self.b_controlla.setText(T("Sto controllando…"))
         self._guarda = _Filo(updater.fetch_manifest)
         self._guarda.fatto.connect(lambda esito, errore: self._esito_controllo(esito, errore, a_mano))
         self._guarda.start()
 
     def _esito_controllo(self, manifest, errore, a_mano):
         self.b_controlla.setEnabled(True)
-        self.b_controlla.setText("Controlla ora")
+        self.b_controlla.setText(T("Controlla ora"))
         if errore or not manifest:
             self.e_aggiornamento.setText(_in_parole(errore))
             self.e_aggiornamento.setStyleSheet(f"color:{GRAY_500};")
             return
         self._manifest = manifest
         if not updater.is_newer(manifest.get("version", "")):
-            self.e_aggiornamento.setText(f"Hai la versione {VERSION}: è l'ultima. Tutto OK.")
+            self.e_aggiornamento.setText(T("Hai la versione {0}: è l'ultima. Tutto OK.", VERSION))
             self.e_aggiornamento.setStyleSheet("color:#16a34a;")
             self.b_installa.hide()
             return
         self._asset = updater.asset_for(manifest)
         nuova = manifest.get("version")
         if not self._asset:
-            self.e_aggiornamento.setText(f"C'è la versione {nuova}, ma non per questo sistema.")
+            self.e_aggiornamento.setText(T("C'è la versione {0}, ma non per questo sistema.", nuova))
             return
         note = (manifest.get("notes") or "").strip()
-        self.e_aggiornamento.setText(f"C'è la versione {nuova}." + (f" Novità: {note}" if note else ""))
+        self.e_aggiornamento.setText(T("C'è la versione {0}.", nuova) + (" " + T("Novità: {0}", note) if note else ""))
         self.e_aggiornamento.setStyleSheet(f"color:{ACCENT_D}; font-weight:600;")
         if is_installed():
             self.b_installa.show()
         else:
-            self.e_aggiornamento.setText(self.e_aggiornamento.text() +
-                                         " (stai usando tk-widget dai sorgenti: l'aggiornamento "
-                                         "automatico vale per il programma installato)")
+            self.e_aggiornamento.setText(self.e_aggiornamento.text() + " " +
+                                         T("(stai usando tk-widget dai sorgenti: l'aggiornamento "
+                                           "automatico vale per il programma installato)"))
 
     def _installa(self):
         import os
@@ -539,15 +588,15 @@ class FinestraImpostazioni(QWidget):
         self.avanzamento.hide()
         self.b_installa.setEnabled(True)
         if errore or not percorso:
-            self.e_aggiornamento.setText(_in_parole(errore, "Il file dell'aggiornamento non c'è più sul sito."))
+            self.e_aggiornamento.setText(_in_parole(errore, T("Il file dell'aggiornamento non c'è più sul sito.")))
             return
-        self.e_aggiornamento.setText("Sto installando: tk-widget si chiude e riparte da solo.")
+        self.e_aggiornamento.setText(T("Sto installando: tk-widget si chiude e riparte da solo."))
         updater.apply_update(percorso, relaunch=True, new_version=self._manifest.get("version", ""))
         QTimer.singleShot(700, self.chiesta_chiusura.emit)
 
     # ------------------------------------------------------------ informazioni e crediti
     def _card_informazioni(self):
-        card = Card("Informazioni")
+        card = Card(T("Informazioni"))
         testata = QHBoxLayout()
         testata.setSpacing(14)
         testata.addWidget(Logo())
@@ -555,15 +604,15 @@ class FinestraImpostazioni(QWidget):
         testo.setSpacing(2)
         nome = QLabel(f"tk-widget {VERSION}")
         nome.setStyleSheet(f"font-size:16px; font-weight:800; color:{NAVY};")
-        autore = QLabel("di TecnikGeek — Pietro De Filippis, Webmaster UX/UI")
+        autore = QLabel(T("di TecnikGeek — Pietro De Filippis, Webmaster UX/UI"))
         autore.setObjectName("nota")
         testo.addWidget(nome)
         testo.addWidget(autore)
         testata.addLayout(testo, 1)
         card.colonna.addLayout(testata)
 
-        licenza = QLabel("Software libero con licenza AGPL-3.0: tutte le funzioni per tutti, "
-                         "codice pubblico, nessuna chiave da comprare.")
+        licenza = QLabel(T("Software libero con licenza AGPL-3.0: tutte le funzioni per tutti, "
+                           "codice pubblico, nessuna chiave da comprare."))
         licenza.setObjectName("nota")
         licenza.setWordWrap(True)
         card.colonna.addWidget(licenza)
@@ -571,9 +620,9 @@ class FinestraImpostazioni(QWidget):
         bottoni = QHBoxLayout()
         bottoni.setSpacing(8)
         bottoni.setContentsMargins(0, 4, 0, 8)     # respiro sopra e sotto la fila di pulsanti
-        for etichetta, indirizzo in (("Il mio sito", AUTHOR_URL),
-                                     ("Scrivimi", AUTHOR_URL + "/contatti"),
-                                     ("Codice sorgente", URL_SORGENTE)):
+        for etichetta, indirizzo in ((T("Il mio sito"), AUTHOR_URL),
+                                     (T("Scrivimi"), AUTHOR_URL + "/contatti"),
+                                     (T("Codice sorgente"), URL_SORGENTE)):
             bottone = QPushButton(etichetta)
             bottone.clicked.connect(lambda _=False, u=indirizzo: _apri(u))
             bottoni.addWidget(bottone)
@@ -584,12 +633,12 @@ class FinestraImpostazioni(QWidget):
         dentro = QVBoxLayout(caffe)
         dentro.setContentsMargins(14, 12, 14, 12)
         dentro.setSpacing(8)
-        invito = QLabel("Ti è utile? Offrimi un caffè")
+        invito = QLabel(T("Ti è utile? Offrimi un caffè"))
         invito.setStyleSheet("font-weight:800; color:#92400e;")
-        spiega = QLabel("tk-widget resta gratis per tutti. Un contributo, se ti va, aiuta a tenerlo vivo.")
+        spiega = QLabel(T("tk-widget resta gratis per tutti. Una donazione, se ti va, aiuta a tenerlo vivo."))
         spiega.setStyleSheet("color:#92400e; font-size:11px;")
         spiega.setWordWrap(True)
-        offri = QPushButton("Offri un caffè")
+        offri = QPushButton(T("Offri un caffè"))
         offri.setObjectName("caffebtn")
         offri.clicked.connect(lambda: _apri(DONATION_URL))
         dentro.addWidget(invito)
@@ -599,9 +648,9 @@ class FinestraImpostazioni(QWidget):
 
         statistiche = Interruttore(bool(self.imp["statistiche"]))
         statistiche.cambiato.connect(lambda v: self._metti("statistiche", v))
-        card.riga("Statistiche anonime", statistiche,
-                  "Una volta al giorno manda solo nome, versione e sistema, con un codice casuale. "
-                  "Niente dati tuoi.")
+        card.riga(T("Statistiche anonime"), statistiche,
+                  T("Una volta al giorno manda solo nome, versione e sistema, con un codice casuale. "
+                    "Niente dati tuoi."))
         self.colonna.addWidget(card)
 
     # ------------------------------------------------------------ azioni
@@ -636,10 +685,19 @@ class FinestraImpostazioni(QWidget):
 
     def _avvio(self, acceso):
         try:
-            avvio_automatico(bool(acceso))
-            self.imp["avvio_automatico"] = bool(acceso)
+            fatto = bool(avvio_automatico(bool(acceso)))
         except Exception:
-            pass
+            fatto = not acceso
+        self.imp["avvio_automatico"] = fatto
+        if fatto != bool(acceso):
+            self.i_avvio.imposta(fatto)
+            if da_store() and acceso:
+                # spento dall'utente nelle impostazioni di Windows: solo lì si può riaccendere
+                self.e_avvio.setText(T("L'avvio con il computer è spento nelle impostazioni di Windows: "
+                                       "riaccendilo da Impostazioni > App > Avvio."))
+                self.e_avvio.setStyleSheet(f"color:{ACCENT_D}; font-weight:600;")
+                from tkwidget import avvio_store
+                avvio_store.apri_impostazioni_windows()
 
     def dentro_lo_schermo(self):
         schermo = QApplication.primaryScreen().availableGeometry()

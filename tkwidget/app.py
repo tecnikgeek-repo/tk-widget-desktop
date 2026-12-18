@@ -15,7 +15,9 @@ from tkwidget import riquadri as R
 from tkwidget.barra import Barra
 from tkwidget.finestrella import Finestrella
 from tkwidget.impostazioni import FinestraImpostazioni
+from tkwidget.lingua import LINGUA, QT, T
 from tkwidget.sensori import Campionatore
+from tkwidget.store import da_store
 from tkwidget.util import (IS_WIN, Impostazioni, asset, avvio_automatico, data_dir,
                            installa_voce_menu)
 
@@ -90,8 +92,9 @@ class Programma:
 
     # ------------------------------------------------------------ aggiornamenti
     def guarda_se_c_e_una_versione_nuova(self):
-        """Una volta al giorno, in silenzio: si fa vivo solo se c'è davvero una versione nuova."""
-        if not self.imp["controlla_aggiornamenti"]:
+        """Una volta al giorno, in silenzio: si fa vivo solo se c'è davvero una versione nuova.
+        Nella versione del Microsoft Store gli aggiornamenti li porta lo Store: qui non si controlla niente."""
+        if da_store() or not self.imp["controlla_aggiornamenti"]:
             return
         if time.time() - float(self.imp["ultimo_controllo"] or 0) < 86400:
             return
@@ -103,8 +106,8 @@ class Programma:
     def _esito_aggiornamenti(self, manifest, _errore):
         if not manifest or not updater.is_newer(manifest.get("version", "")):
             return
-        self.vassoio.showMessage("tk-widget", f"C'è la versione {manifest['version']}: "
-                                              "apri le impostazioni per installarla.",
+        self.vassoio.showMessage("tk-widget", T("C'è la versione {0}: apri le impostazioni per installarla.",
+                                                manifest["version"]),
                                  icona_vassoio(), 8000)
 
     # ------------------------------------------------------------ menu del vassoio
@@ -117,13 +120,13 @@ class Programma:
             QMenu::item:selected { background:#8b5cf6; color:#fff; }
             QMenu::separator { height:1px; background:rgba(255,255,255,24); margin:5px 8px; }
         """)
-        self.a_mostra = QAction("Nascondi la barra", menu)
+        self.a_mostra = QAction(T("Nascondi la barra"), menu)
         self.a_mostra.triggered.connect(self.mostra_o_nascondi)
         menu.addAction(self.a_mostra)
-        menu.addAction(QAction("Impostazioni…", menu, triggered=self.apri_impostazioni))
-        menu.addAction(QAction("Dall'altro lato", menu, triggered=self.barra._cambia_lato))
+        menu.addAction(QAction(T("Impostazioni…"), menu, triggered=self.apri_impostazioni))
+        menu.addAction(QAction(T("Dall'altro lato"), menu, triggered=self.barra._cambia_lato))
         menu.addSeparator()
-        self.a_avvio = QAction("Parti con il computer", menu)
+        self.a_avvio = QAction(T("Parti con il computer"), menu)
         self.a_avvio.setCheckable(True)
         try:
             self.a_avvio.setChecked(bool(avvio_automatico()))
@@ -132,7 +135,7 @@ class Programma:
         self.a_avvio.triggered.connect(self._avvio)
         menu.addAction(self.a_avvio)
         menu.addSeparator()
-        menu.addAction(QAction("Esci", menu, triggered=self.esci))
+        menu.addAction(QAction(T("Esci"), menu, triggered=self.esci))
         return menu
 
     def _clic_vassoio(self, motivo):
@@ -142,8 +145,16 @@ class Programma:
 
     def _avvio(self, acceso):
         try:
-            avvio_automatico(bool(acceso))
-            self.imp["avvio_automatico"] = bool(acceso)
+            fatto = avvio_automatico(bool(acceso))
+            self.imp["avvio_automatico"] = bool(fatto)
+            if acceso and not fatto:
+                # Microsoft Store: l'utente l'ha spento dalle impostazioni di Windows, solo lì si riaccende
+                self.a_avvio.setChecked(False)
+                self.vassoio.showMessage("tk-widget", T("L'avvio con il computer è spento nelle impostazioni "
+                                                        "di Windows: riaccendilo da Impostazioni > App > Avvio."),
+                                         icona_vassoio(), 8000)
+                from tkwidget import avvio_store
+                avvio_store.apri_impostazioni_windows()
         except Exception:
             self.a_avvio.setChecked(not acceso)
 
@@ -155,12 +166,12 @@ class Programma:
             self.barra.hide()
             for finestrella in self.finestrelle.values():
                 finestrella.hide()
-            self.a_mostra.setText("Mostra i riquadri")
+            self.a_mostra.setText(T("Mostra i riquadri"))
         else:
             for finestrella in self.finestrelle.values():
                 finestrella.show()
             self.sistema_barra()
-            self.a_mostra.setText("Nascondi i riquadri")
+            self.a_mostra.setText(T("Nascondi i riquadri"))
 
     # ------------------------------------------------------------ riquadri liberi sul desktop
     def crea_finestrelle(self):
@@ -572,11 +583,38 @@ def _prova_aggiornamento(argomenti):
         return 1
 
 
+def carattere(punti):
+    """Carattere del programma; in cinese uno che ha gli ideogrammi semplificati (senza, Windows può
+    scegliere un carattere giapponese)."""
+    font = QFont()
+    famiglie = ["Segoe UI"] if IS_WIN else []
+    if LINGUA == "zh":
+        famiglie += ["Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC"]
+    if famiglie:
+        font.setFamilies(famiglie)
+    font.setPointSize(punti)
+    return font
+
+
+def _lingua_di_qt(app):
+    """Finestre standard di Qt e date nella lingua del programma: l'inglese è già il loro."""
+    from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+    QLocale.setDefault(QLocale(QT[LINGUA]))
+    if LINGUA == "en":
+        return
+    traduttore = QTranslator(app)
+    nome = "qtbase_" + {"zh": "zh_CN"}.get(LINGUA, LINGUA)
+    if traduttore.load(nome, QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)) \
+            or traduttore.load(nome, os.path.dirname(asset(nome + ".qm"))):   # programma compilato per lo Store
+        app.installTranslator(traduttore)
+        app._traduttore = traduttore
+
+
 def main(argomenti=None):
     argomenti = list(sys.argv[1:] if argomenti is None else argomenti)
     if "--update-test" in argomenti:
         return _prova_aggiornamento(argomenti)
-    if "--installa" in argomenti:
+    if "--installa" in argomenti and not da_store():   # nello Store installa Windows
         from tkwidget.installazione import FinestraInstalla
         app = QApplication(sys.argv)
         app.setWindowIcon(icona_del_programma())
@@ -599,7 +637,8 @@ def main(argomenti=None):
 
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_DontCreateNativeWidgetSiblings, True)
     app = QApplication(sys.argv)
-    if IS_WIN:
+    _lingua_di_qt(app)
+    if IS_WIN and not da_store():   # nel pacchetto dello Store l'identità la dà Windows
         # senza questo Windows mostra l'icona di Python nella barra delle applicazioni
         try:
             import ctypes
@@ -610,7 +649,7 @@ def main(argomenti=None):
     app.setApplicationVersion(VERSION)   # niente setApplicationDisplayName: raddoppia il titolo
     app.setQuitOnLastWindowClosed(False)
     app.setWindowIcon(icona_del_programma())
-    app.setFont(QFont("Segoe UI" if IS_WIN else "", 10))
+    app.setFont(carattere(10))
 
     unica = UnaSola()
     if not unica.libero:
@@ -629,7 +668,12 @@ def main(argomenti=None):
         finestrella.show()
     programma.barra.show()
     programma.sistema_barra()
-    if "--in-sottofondo" in argomenti:
+    if "--prova-store" in argomenti:
+        from tkwidget.prova_store import run as prova_store
+        i = argomenti.index("--prova-store")
+        return prova_store(app, programma, argomenti[i + 1], argomenti[i + 2])
+    # Microsoft Store: l'attività di avvio di Windows lancia il programma senza argomenti
+    if "--in-sottofondo" in argomenti or da_store():
         # all'accensione il desktop di Windows non è ancora a posto: ci si risistema poco dopo
         QTimer.singleShot(6000, programma._risistema_adesso)
         QTimer.singleShot(20000, programma._risistema_adesso)

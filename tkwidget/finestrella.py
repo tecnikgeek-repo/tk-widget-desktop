@@ -8,6 +8,7 @@ from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from tkwidget import riquadri as R
+from tkwidget.lingua import T
 
 LARGHEZZA_MINIMA = 200
 LARGHEZZA_MASSIMA = 560
@@ -163,12 +164,12 @@ class Finestrella(QWidget):
     def contextMenuEvent(self, evento):
         menu = QMenu(self)
         menu.setStyleSheet(STILE_MENU)
-        menu.addAction("Rimetti nella barra", lambda: self.rientrata.emit(self.chiave))
-        menu.addAction("Più largo", lambda: self.cambia_larghezza(40))
-        menu.addAction("Più stretto", lambda: self.cambia_larghezza(-40))
+        menu.addAction(T("Rimetti nella barra"), lambda: self.rientrata.emit(self.chiave))
+        menu.addAction(T("Più largo"), lambda: self.cambia_larghezza(40))
+        menu.addAction(T("Più stretto"), lambda: self.cambia_larghezza(-40))
         menu.addSeparator()
-        menu.addAction("Impostazioni…", self.chiesto_impostazioni.emit)
-        menu.addAction("Nascondi questo riquadro", lambda: self.chiesta_chiusura.emit(self.chiave))
+        menu.addAction(T("Impostazioni…"), self.chiesto_impostazioni.emit)
+        menu.addAction(T("Nascondi questo riquadro"), lambda: self.chiesta_chiusura.emit(self.chiave))
         menu.exec(evento.globalPos())
 
     def cambia_larghezza(self, quanto):

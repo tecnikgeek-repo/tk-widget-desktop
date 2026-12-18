@@ -11,11 +11,8 @@ from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from tkwidget import grafica as g
+from tkwidget.lingua import T, decimale, giorno_e_mese
 from tkwidget.util import durata, misura, numero, velocita
-
-MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
-        "settembre", "ottobre", "novembre", "dicembre"]
-GIORNI = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
 
 MARGINE = 12          # spazio tra il bordo della barra e il riquadro
 IMBOTTITURA = 14      # spazio interno del riquadro
@@ -162,14 +159,14 @@ class Orologio(Riquadro):
         larga = g.scrivi(p, centro, 60, ora, 44, 300, g.TESTO, "centro", -1.0)
         g.scrivi(p, centro + larga / 2 + 7, 60, time.strftime("%S", adesso), 15, 600,
                  g.velato(g.VIOLA_C, 230), "sx")
-        giorno = f"{GIORNI[adesso.tm_wday]} {adesso.tm_mday} {MESI[adesso.tm_mon - 1]}"
+        giorno = giorno_e_mese(adesso)
         g.scrivi(p, centro, 84, giorno, 12, 600, g.TESTO_2, "centro", 0.3)
 
 
 # ------------------------------------------------------------------ processore
 class Processore(Riquadro):
     CHIAVE = "cpu"
-    TITOLO = "Processore"
+    TITOLO = T("Processore")
     TINTA = g.BLU
 
     def leggi(self, stato):
@@ -197,8 +194,8 @@ class Processore(Riquadro):
         dx = rect.right() - IMBOTTITURA
         g.scrivi(p, x, 68, g.accorcia(p, cpu.get("nome", ""), 11, 600, dx - x), 11, 600, g.TESTO)
         mhz = cpu.get("mhz") or 0
-        g.scrivi(p, x, 90, f"{mhz / 1000:.2f} GHz" if mhz else "—", 15, 600, g.velato(self.TINTA, 255))
-        g.scrivi(p, x, 110, f"{cpu.get('fisici', 0)} nuclei · {cpu.get('logici', 0)} thread", 11, 500, g.TESTO_2)
+        g.scrivi(p, x, 90, T("{0} GHz", decimale(f"{mhz / 1000:.2f}")) if mhz else "—", 15, 600, g.velato(self.TINTA, 255))
+        g.scrivi(p, x, 110, T("{0} nuclei · {1} thread", cpu.get('fisici', 0), cpu.get('logici', 0)), 11, 500, g.TESTO_2)
         gradi = cpu.get("gradi")
         if gradi:
             g.scrivi(p, dx, 90, f"{gradi:.0f}°", 15, 600,
@@ -218,7 +215,7 @@ class Processore(Riquadro):
 # ------------------------------------------------------------------ memoria
 class Memoria(Riquadro):
     CHIAVE = "memoria"
-    TITOLO = "Memoria"
+    TITOLO = T("Memoria")
     TINTA = g.VIOLA
     ALTEZZA = 150
 
@@ -237,14 +234,14 @@ class Memoria(Riquadro):
         larga = g.scrivi(p, sx, 60, f"{uso:.0f}", 30, 300, g.TESTO, "sx", -0.5)
         g.scrivi(p, sx + larga + 3, 60, "%", 12, 600, g.TESTO_2)
         g.scrivi(p, dx, 52, misura(memoria.get("usata", 0)), 13, 700, g.velato(tinta, 255), "dx")
-        g.scrivi(p, dx, 68, "su " + misura(memoria.get("totale", 0)), 11, 500, g.TESTO_2, "dx")
+        g.scrivi(p, dx, 68, T("su {0}", misura(memoria.get("totale", 0))), 11, 500, g.TESTO_2, "dx")
 
         g.barra(p, QRectF(sx, 76, rect.width() - IMBOTTITURA * 2, 9), uso, tinta)
-        g.scrivi(p, sx, 104, "Libera " + misura(memoria.get("disponibile", 0)), 11, 500, g.TESTO_2)
+        g.scrivi(p, sx, 104, T("Libera {0}", misura(memoria.get("disponibile", 0))), 11, 500, g.TESTO_2)
 
         totale_scambio = memoria.get("scambio_totale", 0)
         if totale_scambio:
-            g.scrivi(p, sx, 126, "File di scambio", 11, 500, g.TESTO_3)
+            g.scrivi(p, sx, 126, T("File di scambio"), 11, 500, g.TESTO_3)
             g.scrivi(p, dx, 126, f"{misura(memoria.get('scambio_usato', 0))} / {misura(totale_scambio)}",
                      11, 600, g.TESTO_2, "dx")
             g.barra(p, QRectF(sx, 132, rect.width() - IMBOTTITURA * 2, 5),
@@ -254,7 +251,7 @@ class Memoria(Riquadro):
 # ------------------------------------------------------------------ dischi
 class Dischi(Riquadro):
     CHIAVE = "dischi"
-    TITOLO = "Dischi"
+    TITOLO = T("Dischi")
     TINTA = g.CIANO
 
     def leggi(self, stato):
@@ -275,7 +272,7 @@ class Dischi(Riquadro):
             percento = self.v(f"d{i}")
             tinta = g.colore_carico(percento, self.TINTA)
             g.scrivi(p, sx, y, disco.get("nome", "?"), 12, 700, g.TESTO)
-            g.scrivi(p, dx, y, f"{misura(disco.get('totale', 0) - disco.get('usato', 0))} liberi",
+            g.scrivi(p, dx, y, T("{0} liberi", misura(disco.get('totale', 0) - disco.get('usato', 0))),
                      11, 500, g.TESTO_2, "dx")
             g.barra(p, QRectF(sx, y + 8, rect.width() - IMBOTTITURA * 2, 7), percento, tinta)
             y += 40
@@ -284,7 +281,7 @@ class Dischi(Riquadro):
 # ------------------------------------------------------------------ rete
 class Rete(Riquadro):
     CHIAVE = "rete"
-    TITOLO = "Rete"
+    TITOLO = T("Rete")
     TINTA = g.VERDE
     ALTEZZA = 148
 
@@ -301,11 +298,11 @@ class Rete(Riquadro):
 
         g.scrivi(p, sx, 48, "↓", 13, 700, g.velato(g.VERDE, 255))
         g.scrivi(p, sx + 16, 50, velocita(self.v("giu")), 16, 600, g.TESTO)
-        g.scrivi(p, sx, 68, "scaricati " + misura(rete.get("giu_totale", 0)), 10, 500, g.TESTO_3)
+        g.scrivi(p, sx, 68, T("scaricati {0}", misura(rete.get("giu_totale", 0))), 10, 500, g.TESTO_3)
 
         g.scrivi(p, meta + 6, 48, "↑", 13, 700, g.velato(g.BLU, 255))
         g.scrivi(p, meta + 22, 50, velocita(self.v("su")), 16, 600, g.TESTO)
-        g.scrivi(p, meta + 6, 68, "inviati " + misura(rete.get("su_totale", 0)), 10, 500, g.TESTO_3)
+        g.scrivi(p, meta + 6, 68, T("inviati {0}", misura(rete.get("su_totale", 0))), 10, 500, g.TESTO_3)
 
         tetto = max(max(storia.get("giu", [0]) or [0]), max(storia.get("su", [0]) or [0]), 65536) * 1.0
         larghezza = rect.width() - IMBOTTITURA * 2
@@ -318,7 +315,7 @@ class Rete(Riquadro):
 # ------------------------------------------------------------------ programmi
 class Programmi(Riquadro):
     CHIAVE = "processi"
-    TITOLO = "Programmi"
+    TITOLO = T("Programmi")
     TINTA = g.AMBRA
     ALTEZZA = 172
 
@@ -326,17 +323,17 @@ class Programmi(Riquadro):
         processi = self.stato.get("processi", {})
         sx = rect.left() + IMBOTTITURA
         dx = rect.right() - IMBOTTITURA
-        g.scrivi(p, dx, 24, f"{processi.get('quanti', 0)} attivi", 10, 600, g.TESTO_3, "dx")
+        g.scrivi(p, dx, 24, T("{0} attivi", processi.get('quanti', 0)), 10, 600, g.TESTO_3, "dx")
         y = 48
         elenco = processi.get("cpu", [])
         if not elenco:
-            g.scrivi(p, sx, y + 10, "Sto guardando…", 11, 500, g.TESTO_3)
+            g.scrivi(p, sx, y + 10, T("Sto guardando…"), 11, 500, g.TESTO_3)
             return
         for voce in elenco[:5]:
             quota = min(100.0, voce.get("cpu", 0))
             g.scrivi(p, sx, y, g.accorcia(p, voce.get("nome", "?"), 11, 600, rect.width() - 120),
                      11, 600, g.TESTO)
-            g.scrivi(p, dx, y, f"{quota:.1f}%", 11, 700, g.velato(g.colore_carico(quota * 4, self.TINTA), 255), "dx")
+            g.scrivi(p, dx, y, decimale(f"{quota:.1f}%"), 11, 700, g.velato(g.colore_carico(quota * 4, self.TINTA), 255), "dx")
             g.scrivi(p, dx - 46, y, misura(voce.get("memoria", 0)), 10, 500, g.TESTO_3, "dx")
             g.barra(p, QRectF(sx, y + 6, rect.width() - IMBOTTITURA * 2, 4),
                     min(100.0, quota * 4), self.TINTA, fondo=18)
@@ -346,7 +343,7 @@ class Programmi(Riquadro):
 # ------------------------------------------------------------------ scheda video
 class SchedaVideo(Riquadro):
     CHIAVE = "gpu"
-    TITOLO = "Scheda video"
+    TITOLO = T("Scheda video")
     TINTA = g.ROSA
     ALTEZZA = 118
 
@@ -374,7 +371,7 @@ class SchedaVideo(Riquadro):
 # ------------------------------------------------------------------ sistema
 class Sistema(Riquadro):
     CHIAVE = "sistema"
-    TITOLO = "Sistema"
+    TITOLO = T("Sistema")
     TINTA = g.VIOLA_C
 
     def leggi(self, stato):
@@ -394,21 +391,21 @@ class Sistema(Riquadro):
             g.scrivi(p, sx, y, etichetta, 11, 500, g.TESTO_3)
             g.scrivi(p, dx, y, g.accorcia(p, valore, 11, 600, rect.width() - 110), 11, 600, colore, "dx")
 
-        riga(48, "Computer", sistema.get("computer", "—"))
-        riga(70, "Sistema", sistema.get("sistema", "—"))
-        riga(92, "Acceso da", durata(sistema.get("acceso_da", 0)), g.velato(self.TINTA, 255))
+        riga(48, T("Computer"), sistema.get("computer", "—"))
+        riga(70, T("Sistema"), sistema.get("sistema", "—"))
+        riga(92, T("Acceso da"), durata(sistema.get("acceso_da", 0)), g.velato(self.TINTA, 255))
 
         batteria = sistema.get("batteria")
         if batteria:
             carica = self.v("batteria")
             tinta = g.VERDE if batteria.get("collegata") or carica > 40 else (
                 g.ROSSO if carica < 15 else g.AMBRA)
-            g.scrivi(p, sx, 118, "Batteria", 11, 500, g.TESTO_3)
-            testo = f"{carica:.0f}%" + (" · in carica" if batteria.get("collegata") else "")
+            g.scrivi(p, sx, 118, T("Batteria"), 11, 500, g.TESTO_3)
+            testo = f"{carica:.0f}%" + (" · " + T("in carica") if batteria.get("collegata") else "")
             g.scrivi(p, dx, 118, testo, 11, 700, g.velato(tinta, 255), "dx")
             g.barra(p, QRectF(sx, 126, rect.width() - IMBOTTITURA * 2, 6), carica, tinta)
 
 
 TIPI = {c.CHIAVE: c for c in (Orologio, Processore, Memoria, Dischi, Rete, Programmi, SchedaVideo, Sistema)}
-NOMI = {"orologio": "Orologio", "cpu": "Processore", "memoria": "Memoria", "dischi": "Dischi",
-        "rete": "Rete", "processi": "Programmi", "gpu": "Scheda video", "sistema": "Sistema"}
+NOMI = {"orologio": T("Orologio"), "cpu": T("Processore"), "memoria": T("Memoria"), "dischi": T("Dischi"),
+        "rete": T("Rete"), "processi": T("Programmi"), "gpu": T("Scheda video"), "sistema": T("Sistema")}

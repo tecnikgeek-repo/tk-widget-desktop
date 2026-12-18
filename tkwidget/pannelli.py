@@ -15,11 +15,12 @@ from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget)
 
 from tkwidget import grafica as g
-from tkwidget.riquadri import GIORNI, MESI
-from tkwidget.util import IS_LINUX, IS_MAC, IS_WIN, durata, misura
+from tkwidget.lingua import CINESE_CSS, T, data, decimale, giorni_brevi, giorno_e_mese, mese_e_anno
+from tkwidget.lingua import UNITA
+from tkwidget.util import IS_LINUX, IS_MAC, IS_WIN, durata, misura, velocita
 
 STILE = """
-QWidget { color:#e2e8f0; font-family:"Segoe UI","Inter","Helvetica Neue",sans-serif; font-size:12px; }
+QWidget { color:#e2e8f0; font-family:"Segoe UI",@CINESE@"Inter","Helvetica Neue",sans-serif; font-size:12px; }
 QLabel#titolo { color:#f1f5f9; font-size:15px; font-weight:700; }
 QLabel#nota { color:#94a3b8; font-size:11px; }
 QLabel#campo { color:#94a3b8; font-size:11px; }
@@ -32,7 +33,7 @@ QPushButton#accento { background:#7c3aed;
                       border:0; color:#fff; font-weight:800; }
 QPushButton#accento:hover { background:#6d28d9; }
 QPushButton:disabled { color:#64748b; background:rgba(255,255,255,12); }
-"""
+""".replace("@CINESE@", CINESE_CSS)
 
 
 # ------------------------------------------------------------------ pezzi riusabili
@@ -93,8 +94,8 @@ class MiniCalendario(QWidget):
         oggi = time.localtime()
         larghezza = self.width() / 7
         alta = 26
-        for i, nome in enumerate(GIORNI):
-            g.scrivi(p, larghezza * i + larghezza / 2, 14, nome[:2].upper(), 10, 800,
+        for i, nome in enumerate(giorni_brevi()):
+            g.scrivi(p, larghezza * i + larghezza / 2, 14, nome, 10, 800,
                      g.velato(g.TESTO_3, 230), "centro", 0.6)
         settimane = calendar.Calendar(firstweekday=0).monthdayscalendar(self.anno, self.mese)
         for r, settimana in enumerate(settimane):
@@ -238,37 +239,36 @@ def _orologio(pannello, _stato):
     pannello.aggiungi(calendario)
 
     def intestazione():
-        mese.setText(f"{MESI[calendario.mese - 1].capitalize()} {calendario.anno}")
+        mese.setText(mese_e_anno(calendario.mese, calendario.anno))
     pannello.intestazione_calendario = intestazione
     intestazione()
     indietro.clicked.connect(lambda: calendario.scorri(-1))
     avanti.clicked.connect(lambda: calendario.scorri(1))
 
-    pannello.aggiungi(riga("Oggi", f"{GIORNI[adesso.tm_wday]} {adesso.tm_mday} "
-                                   f"{MESI[adesso.tm_mon - 1]} {adesso.tm_year}"))
-    pannello.aggiungi(riga("Settimana", f"numero {time.strftime('%V', adesso)}"))
+    pannello.aggiungi(riga(T("Oggi"), giorno_e_mese(adesso, anno=True)))
+    pannello.aggiungi(riga(T("Settimana"), T("numero {0}", time.strftime('%V', adesso))))
     fuso = time.strftime("%Z", adesso)
     if fuso:
-        pannello.aggiungi(riga("Fuso orario", fuso))
+        pannello.aggiungi(riga(T("Fuso orario"), fuso))
 
 
 def _memoria(pannello, stato):
     memoria = stato.get("memoria", {})
-    grande = QLabel(f"{memoria.get('percento', 0):.0f}% in uso")
+    grande = QLabel(T("{0}% in uso", f"{memoria.get('percento', 0):.0f}"))
     grande.setObjectName("grande")
     pannello.aggiungi(grande)
     pannello.aggiungi(Barretta(memoria.get("percento", 0), g.VIOLA))
-    pannello.aggiungi(riga("Usata", misura(memoria.get("usata", 0))))
-    pannello.aggiungi(riga("Libera", misura(memoria.get("disponibile", 0))))
-    pannello.aggiungi(riga("Totale", misura(memoria.get("totale", 0))))
+    pannello.aggiungi(riga(T("Usata"), misura(memoria.get("usata", 0))))
+    pannello.aggiungi(riga(T("Libera"), misura(memoria.get("disponibile", 0))))
+    pannello.aggiungi(riga(T("Totale"), misura(memoria.get("totale", 0))))
     if memoria.get("scambio_totale"):
-        pannello.aggiungi(riga("File di scambio",
+        pannello.aggiungi(riga(T("File di scambio"),
                                f"{misura(memoria.get('scambio_usato', 0))} / "
                                f"{misura(memoria.get('scambio_totale', 0))}"))
 
     voraci = stato.get("processi", {}).get("memoria", [])[:4]
     if voraci:
-        titolo = QLabel("CHI NE USA DI PIÙ")
+        titolo = QLabel(T("CHI NE USA DI PIÙ"))
         titolo.setObjectName("campo")
         pannello.aggiungi(titolo)
         for voce in voraci:
@@ -276,31 +276,30 @@ def _memoria(pannello, stato):
 
     if not IS_WIN:
         return
-    esito = QLabel("Rimette in circolo la memoria che i programmi tengono da parte "
-                   "senza usarla. Non chiude niente.")
+    esito = QLabel(T("Rimette in circolo la memoria che i programmi tengono da parte "
+                     "senza usarla. Non chiude niente."))
     esito.setObjectName("nota")
     esito.setWordWrap(True)
     pannello.aggiungi(esito)
-    bottone = QPushButton("Libera la memoria")
+    bottone = QPushButton(T("Libera la memoria"))
     bottone.setObjectName("accento")
     pannello.aggiungi(bottone)
 
     def libera():
         bottone.setEnabled(False)
-        bottone.setText("Sto liberando…")
+        bottone.setText(T("Sto liberando…"))
         pannello._liberatore = Liberatore(pannello)
         pannello._liberatore.finito.connect(mostra_esito)
         pannello._liberatore.start()
 
     def mostra_esito(liberati, toccati):
-        bottone.setText("Libera la memoria")
+        bottone.setText(T("Libera la memoria"))
         bottone.setEnabled(True)
         if liberati > 0:
-            esito.setText(f"Liberati {misura(liberati)} su {toccati} programmi.")
+            esito.setText(T("Liberati {0} su {1} programmi.", misura(liberati), toccati))
             esito.setStyleSheet("color:#34d399;")
         else:
-            esito.setText(f"Controllati {toccati} programmi: non c'era niente da recuperare. "
-                          "Tutto OK.")
+            esito.setText(T("Controllati {0} programmi: non c'era niente da recuperare. Tutto OK.", toccati))
             esito.setStyleSheet("color:#94a3b8;")
 
     bottone.clicked.connect(libera)
@@ -308,15 +307,15 @@ def _memoria(pannello, stato):
 
 def _processore(pannello, stato):
     cpu = stato.get("cpu", {})
-    grande = QLabel(f"{cpu.get('uso', 0):.0f}% in uso")
+    grande = QLabel(T("{0}% in uso", f"{cpu.get('uso', 0):.0f}"))
     grande.setObjectName("grande")
     pannello.aggiungi(grande)
-    pannello.aggiungi(riga("Processore", cpu.get("nome", "—")))
-    pannello.aggiungi(riga("Frequenza", f"{(cpu.get('mhz') or 0) / 1000:.2f} GHz"))
-    pannello.aggiungi(riga("Nuclei", f"{cpu.get('fisici', 0)} fisici · {cpu.get('logici', 0)} thread"))
+    pannello.aggiungi(riga(T("Processore"), cpu.get("nome", "—")))
+    pannello.aggiungi(riga(T("Frequenza"), T("{0} GHz", decimale(f"{(cpu.get('mhz') or 0) / 1000:.2f}"))))
+    pannello.aggiungi(riga(T("Nuclei"), T("{0} fisici · {1} thread", cpu.get('fisici', 0), cpu.get('logici', 0))))
     if cpu.get("gradi"):
-        pannello.aggiungi(riga("Temperatura", f"{cpu['gradi']:.0f}°"))
-    titolo = QLabel("NUCLEI")
+        pannello.aggiungi(riga(T("Temperatura"), f"{cpu['gradi']:.0f}°"))
+    titolo = QLabel(T("NUCLEI"))
     titolo.setObjectName("campo")
     pannello.aggiungi(titolo)
     for i, valore in enumerate(cpu.get("core", [])):
@@ -336,33 +335,32 @@ def _processore(pannello, stato):
         linea.addWidget(barra, 1)
         linea.addWidget(percento)
         pannello.aggiungi(fuori)
-    bottone = QPushButton("Apri Gestione attività")
+    bottone = QPushButton(T("Apri Gestione attività"))
     bottone.clicked.connect(_gestione_attivita)
     pannello.aggiungi(bottone)
 
 
 def _dischi(pannello, stato):
     for disco in stato.get("dischi", []):
-        pannello.aggiungi(riga(disco["nome"],
-                               f"{misura(disco['totale'] - disco['usato'])} liberi su "
-                               f"{misura(disco['totale'])}"))
+        pannello.aggiungi(riga(disco["nome"], T("{0} liberi su {1}", misura(disco['totale'] - disco['usato']),
+                                                misura(disco['totale']))))
         pannello.aggiungi(Barretta(disco["percento"], g.colore_carico(disco["percento"], g.CIANO)))
-        bottone = QPushButton("Apri " + disco["nome"])
+        bottone = QPushButton(T("Apri {0}", disco["nome"]))
         bottone.clicked.connect(lambda _=False, p=disco["percorso"]: _apri_cartella(p))
         pannello.aggiungi(bottone)
     io = stato.get("disco_io", {})
-    pannello.aggiungi(riga("Lettura", misura(io.get("lettura", 0)) + "/s"))
-    pannello.aggiungi(riga("Scrittura", misura(io.get("scrittura", 0)) + "/s"))
+    pannello.aggiungi(riga(T("Lettura"), velocita(io.get("lettura", 0))))
+    pannello.aggiungi(riga(T("Scrittura"), velocita(io.get("scrittura", 0))))
 
 
 def _rete(pannello, stato):
     import psutil
     rete = stato.get("rete", {})
-    pannello.aggiungi(riga("In arrivo", misura(rete.get("giu", 0)) + "/s", "#34d399"))
-    pannello.aggiungi(riga("In uscita", misura(rete.get("su", 0)) + "/s", "#38bdf8"))
-    pannello.aggiungi(riga("Scaricati", misura(rete.get("giu_totale", 0))))
-    pannello.aggiungi(riga("Inviati", misura(rete.get("su_totale", 0))))
-    titolo = QLabel("SCHEDE DI RETE")
+    pannello.aggiungi(riga(T("In arrivo"), velocita(rete.get("giu", 0)), "#34d399"))
+    pannello.aggiungi(riga(T("In uscita"), velocita(rete.get("su", 0)), "#38bdf8"))
+    pannello.aggiungi(riga(T("Scaricati"), misura(rete.get("giu_totale", 0))))
+    pannello.aggiungi(riga(T("Inviati"), misura(rete.get("su_totale", 0))))
+    titolo = QLabel(T("SCHEDE DI RETE"))
     titolo.setObjectName("campo")
     pannello.aggiungi(titolo)
     try:
@@ -381,13 +379,13 @@ def _rete(pannello, stato):
 
 def _programmi(pannello, stato):
     processi = stato.get("processi", {})
-    pannello.aggiungi(riga("Programmi attivi", str(processi.get("quanti", 0))))
-    titolo = QLabel("PIÙ ESIGENTI")
+    pannello.aggiungi(riga(T("Programmi attivi"), str(processi.get("quanti", 0))))
+    titolo = QLabel(T("PIÙ ESIGENTI"))
     titolo.setObjectName("campo")
     pannello.aggiungi(titolo)
     for voce in processi.get("cpu", [])[:5]:
-        pannello.aggiungi(riga(voce["nome"], f"{voce['cpu']:.1f}%  ·  {misura(voce['memoria'])}"))
-    bottone = QPushButton("Apri Gestione attività")
+        pannello.aggiungi(riga(voce["nome"], decimale(f"{voce['cpu']:.1f}%") + "  ·  " + misura(voce['memoria'])))
+    bottone = QPushButton(T("Apri Gestione attività"))
     bottone.setObjectName("accento")
     bottone.clicked.connect(_gestione_attivita)
     pannello.aggiungi(bottone)
@@ -395,11 +393,12 @@ def _programmi(pannello, stato):
 
 def _scheda_video(pannello, stato):
     gpu = stato.get("sistema", {}).get("gpu") or {}
-    pannello.aggiungi(riga("Scheda", gpu.get("nome", "—")))
-    pannello.aggiungi(riga("Uso", f"{gpu.get('uso', 0):.0f}%"))
-    pannello.aggiungi(riga("Memoria", f"{gpu.get('usata_mb', 0):.0f} / {gpu.get('totale_mb', 0):.0f} MB"))
+    pannello.aggiungi(riga(T("Scheda"), gpu.get("nome", "—")))
+    pannello.aggiungi(riga(T("Uso"), f"{gpu.get('uso', 0):.0f}%"))
+    pannello.aggiungi(riga(T("Memoria"), f"{gpu.get('usata_mb', 0):.0f} / {gpu.get('totale_mb', 0):.0f} "
+                                         + UNITA[2]))
     if gpu.get("gradi"):
-        pannello.aggiungi(riga("Temperatura", f"{gpu['gradi']:.0f}°"))
+        pannello.aggiungi(riga(T("Temperatura"), f"{gpu['gradi']:.0f}°"))
 
 
 def _sistema(pannello, stato):
@@ -407,32 +406,32 @@ def _sistema(pannello, stato):
 
     import psutil
     sistema = stato.get("sistema", {})
-    pannello.aggiungi(riga("Computer", sistema.get("computer", "—")))
-    pannello.aggiungi(riga("Sistema", sistema.get("sistema", "—")))
-    pannello.aggiungi(riga("Versione", platform.version()))
-    pannello.aggiungi(riga("Processore", stato.get("cpu", {}).get("nome", "—")))
-    pannello.aggiungi(riga("Memoria", misura(stato.get("memoria", {}).get("totale", 0))))
-    pannello.aggiungi(riga("Acceso da", durata(sistema.get("acceso_da", 0))))
-    pannello.aggiungi(riga("Acceso il", time.strftime("%d/%m/%Y alle %H:%M",
-                                                      time.localtime(psutil.boot_time()))))
+    pannello.aggiungi(riga(T("Computer"), sistema.get("computer", "—")))
+    pannello.aggiungi(riga(T("Sistema"), sistema.get("sistema", "—")))
+    pannello.aggiungi(riga(T("Versione"), platform.version()))
+    pannello.aggiungi(riga(T("Processore"), stato.get("cpu", {}).get("nome", "—")))
+    pannello.aggiungi(riga(T("Memoria"), misura(stato.get("memoria", {}).get("totale", 0))))
+    pannello.aggiungi(riga(T("Acceso da"), durata(sistema.get("acceso_da", 0))))
+    acceso = time.localtime(psutil.boot_time())
+    pannello.aggiungi(riga(T("Acceso il"), T("{0} alle {1}", data(acceso), time.strftime("%H:%M", acceso))))
     batteria = sistema.get("batteria")
     if batteria:
-        pannello.aggiungi(riga("Batteria", f"{batteria['percento']:.0f}%"
-                                           + (" in carica" if batteria["collegata"] else "")))
+        pannello.aggiungi(riga(T("Batteria"), f"{batteria['percento']:.0f}%"
+                                              + (" " + T("in carica") if batteria["collegata"] else "")))
     if IS_WIN:
-        bottone = QPushButton("Informazioni su Windows")
+        bottone = QPushButton(T("Informazioni su Windows"))
         bottone.clicked.connect(lambda: subprocess.Popen(["winver.exe"], creationflags=0x08000000))
         pannello.aggiungi(bottone)
 
 
-CONTENUTI = {"orologio": ("Calendario", g.VIOLA, _orologio),
-             "cpu": ("Processore", g.BLU, _processore),
-             "memoria": ("Memoria", g.VIOLA, _memoria),
-             "dischi": ("Dischi", g.CIANO, _dischi),
-             "rete": ("Rete", g.VERDE, _rete),
-             "processi": ("Programmi", g.AMBRA, _programmi),
-             "gpu": ("Scheda video", g.ROSA, _scheda_video),
-             "sistema": ("Sistema", g.VIOLA_C, _sistema)}
+CONTENUTI = {"orologio": (T("Calendario"), g.VIOLA, _orologio),
+             "cpu": (T("Processore"), g.BLU, _processore),
+             "memoria": (T("Memoria"), g.VIOLA, _memoria),
+             "dischi": (T("Dischi"), g.CIANO, _dischi),
+             "rete": (T("Rete"), g.VERDE, _rete),
+             "processi": (T("Programmi"), g.AMBRA, _programmi),
+             "gpu": (T("Scheda video"), g.ROSA, _scheda_video),
+             "sistema": (T("Sistema"), g.VIOLA_C, _sistema)}
 
 
 def apri(chiave, stato, riquadro):

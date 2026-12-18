@@ -56,7 +56,8 @@ def nome_processore():
                         return _ripulisci(riga.split(":", 1)[1])
     except Exception:
         pass
-    return _ripulisci(platform.processor()) or "Processore"
+    from tkwidget.lingua import T
+    return _ripulisci(platform.processor()) or T("Processore")
 
 
 def nome_sistema():

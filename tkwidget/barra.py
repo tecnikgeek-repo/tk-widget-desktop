@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QScrollArea, QVBoxLayout, QWi
 
 from tkwidget import grafica as g
 from tkwidget import riquadri as R
+from tkwidget.lingua import T
 from tkwidget.util import IS_WIN
 
 LINGUETTA = 6         # quanto resta visibile quando la barra si ritira
@@ -150,9 +151,9 @@ class Testata(QWidget):
         super().__init__(parent)
         self.setFixedHeight(38)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.b_imp = Pulsante("ingranaggio", "Impostazioni", self)
-        self.b_rit = Pulsante("chevron", "Ritira la barra", self)
-        self.b_chi = Pulsante("chiudi", "Chiudi tk-widget", self)
+        self.b_imp = Pulsante("ingranaggio", T("Impostazioni"), self)
+        self.b_rit = Pulsante("chevron", T("Ritira la barra"), self)
+        self.b_chi = Pulsante("chiudi", T("Chiudi tk-widget"), self)
         self.b_imp.premuto.connect(self.impostazioni.emit)
         self.b_rit.premuto.connect(self.ritira.emit)
         self.b_chi.premuto.connect(self.chiudi.emit)
@@ -373,10 +374,10 @@ class Barra(QWidget):
             QMenu::item:selected { background:#8b5cf6; color:#fff; }
             QMenu::separator { height:1px; background:rgba(255,255,255,24); margin:5px 8px; }
         """)
-        menu.addAction("Impostazioni…", self.chiesto_impostazioni.emit)
-        menu.addAction("Dall'altro lato", self._cambia_lato)
+        menu.addAction(T("Impostazioni…"), self.chiesto_impostazioni.emit)
+        menu.addAction(T("Dall'altro lato"), self._cambia_lato)
         menu.addSeparator()
-        menu.addAction("Chiudi tk-widget", self.chiesta_chiusura.emit)
+        menu.addAction(T("Chiudi tk-widget"), self.chiesta_chiusura.emit)
         menu.exec(evento.globalPos())
 
     def _cambia_lato(self):
