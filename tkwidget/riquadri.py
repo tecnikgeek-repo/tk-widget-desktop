@@ -11,8 +11,8 @@ from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from tkwidget import grafica as g
-from tkwidget.lingua import T, decimale, giorno_e_mese
-from tkwidget.util import durata, misura, numero, velocita
+from tkwidget.lingua import T, UNITA, decimale, giorno_e_mese
+from tkwidget.util import durata, misura, velocita
 
 MARGINE = 12          # spazio tra il bordo della barra e il riquadro
 IMBOTTITURA = 14      # spazio interno del riquadro
@@ -362,7 +362,7 @@ class SchedaVideo(Riquadro):
             g.scrivi(p, dx, 48, f"{gradi:.0f}°", 12, 700, g.TESTO_2, "dx")
         uso = self.v("uso")
         g.scrivi(p, sx, 74, f"{uso:.0f}%", 16, 600, g.velato(g.colore_carico(uso, self.TINTA), 255))
-        g.scrivi(p, dx, 74, f"{gpu.get('usata_mb', 0):.0f} / {gpu.get('totale_mb', 0):.0f} MB", 11, 500,
+        g.scrivi(p, dx, 74, f"{gpu.get('usata_mb', 0):.0f} / {gpu.get('totale_mb', 0):.0f} {UNITA[2]}", 11, 500,
                  g.TESTO_2, "dx")
         g.barra(p, QRectF(sx, 84, rect.width() - IMBOTTITURA * 2, 7), uso, self.TINTA)
         g.barra(p, QRectF(sx, 98, rect.width() - IMBOTTITURA * 2, 5), self.v("memoria"), g.VIOLA, fondo=22)
