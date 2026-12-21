@@ -4,6 +4,7 @@ import os
 import sys
 
 from tkwidget import APP_TITLE
+from tkwidget import tk_linux
 
 APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IS_MAC = sys.platform == "darwin"
@@ -21,12 +22,13 @@ def mac_bundle_path():
 
 
 def appimage_path():
-    """Linux: il file AppImage da cui gira il programma (vuoto se gira dai sorgenti)."""
-    return os.environ.get("APPIMAGE", "")
+    """Linux: comando che avvia il programma installato (/usr/bin/tk-widget col .deb, il file .AppImage con la
+    vecchia AppImage), vuoto se gira dai sorgenti."""
+    return tk_linux.appimage_path() or ""
 
 
 def is_installed():
-    """True se gira dal pacchetto (Windows: Python incluso accanto; Mac: bundle; Linux: AppImage)."""
+    """True se gira dal pacchetto (Windows: Python incluso accanto; Mac: bundle; Linux: .deb o vecchia AppImage)."""
     if IS_MAC:
         return bool(getattr(sys, "frozen", False) and mac_bundle_path())
     if IS_LINUX:
@@ -227,7 +229,8 @@ def avvio_automatico(acceso=None):
         os.makedirs(cartella, exist_ok=True)
         with open(desktop, "w", encoding="utf-8") as fh:
             fh.write("[Desktop Entry]\nType=Application\nName=tk-widget\n"
-                     f"Exec={comando} --in-sottofondo\nX-GNOME-Autostart-enabled=true\nTerminal=false\n")
+                     f"Exec={comando} --in-sottofondo\nX-GNOME-Autostart-enabled=true\nTerminal=false\n"
+                     "X-TecnikGeek=1\n")   # col .deb la toglie il pacchetto quando viene rimosso
     elif os.path.isfile(desktop):
         os.remove(desktop)
     return acceso
@@ -266,6 +269,16 @@ def installa_voce_menu():
     cartella = os.path.join(os.environ.get("XDG_DATA_HOME") or
                             os.path.join(os.path.expanduser("~"), ".local", "share"), "applications")
     desktop = os.path.join(cartella, f"{LINUX_DESKTOP_ID}.desktop")
+    if tk_linux.pacchetto_deb():
+        # col .deb la voce del menu la mette il pacchetto (/usr/share/applications): via quella scritta dalla
+        # vecchia AppImage, che altrimenti la coprirebbe
+        try:
+            if os.path.isfile(desktop) and "Name=tk-widget" in open(desktop, encoding="utf-8").read():
+                os.remove(desktop)
+                return True
+        except OSError:
+            pass
+        return False
     comando = appimage_path() or " ".join(_comando_avvio()[:2])
     testo = "\n".join(["[Desktop Entry]", "Type=Application", "Name=tk-widget",
                        "Comment=I riquadri del tuo computer sul lato dello schermo",

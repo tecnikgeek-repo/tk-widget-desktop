@@ -92,7 +92,7 @@ pubblicati dall'autore.
 - **Windows 10 / 11** — scarica lo ZIP, estrailo e fai doppio clic su **«Installa tk-widget.cmd»**: si installa per te soltanto, senza permessi di amministratore, e si aggiunge al menu Start. Niente setup.exe: così il *Controllo intelligente delle app* di Windows 11 non ha nulla da bloccare.
 - **Portatile** — dalla stessa cartella, «Avvia tk-widget.cmd» lo fa partire senza installare niente: funziona anche da una chiavetta USB, con le impostazioni accanto.
 - **macOS** (Intel o Apple Silicon) — apri il `.dmg` e trascina l'app in *Applicazioni*. Al primo avvio: clic destro sull'app → *Apri*.
-- **Linux** (Ubuntu 22.04 o più recente, 64 bit) — scarica il file `.AppImage`, rendilo avviabile (*Proprietà → Esegui come programma*) e aprilo: si aggiunge da solo al menu delle applicazioni.
+- **Linux** (Ubuntu 22.04 o più recente, Debian 12 o più recente, 64 bit) — scarica il file `.deb` e aprilo con un doppio clic (*App Center → Installa*), oppure da Terminale `sudo apt install ./tk-widget-*-amd64.deb`: lo trovi nel menu delle applicazioni.
 
 Gli aggiornamenti arrivano da soli: quando esce una versione nuova il programma te lo propone.
 
