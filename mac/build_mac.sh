@@ -14,7 +14,8 @@ $PY -m venv .venv-mac
 # shellcheck disable=SC1091
 source .venv-mac/bin/activate
 python -m pip install --quiet --upgrade pip
-python -m pip install --quiet "pyside6-essentials==6.12.*" psutil certifi pyinstaller
+# Qt 6.11: gira da macOS 13 (la 6.12 vuole macOS 14 e sui Mac più vecchi non si avviava)
+python -m pip install --quiet "pyside6-essentials==6.11.*" psutil certifi pyinstaller
 
 echo "== icona"
 python tools/genera_icona.py --iconset
