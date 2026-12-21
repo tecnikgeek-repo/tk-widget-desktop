@@ -19,6 +19,7 @@ python -m pip install --quiet "pyside6-essentials==6.11.*" psutil certifi pyinst
 
 echo "== icona"
 python tools/genera_icona.py --iconset
+QT_QPA_PLATFORM=offscreen python mac/margine_icona.py assets/tk-widget.iconset
 iconutil -c icns assets/tk-widget.iconset -o assets/tk-widget.icns
 rm -rf assets/tk-widget.iconset
 

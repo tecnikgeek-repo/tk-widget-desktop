@@ -579,7 +579,8 @@ def main(argomenti=None):
     if "--installa" in argomenti:
         from tkwidget.installazione import FinestraInstalla
         app = QApplication(sys.argv)
-        app.setWindowIcon(icona_del_programma())
+        if sys.platform != "darwin":  # sul Mac il Dock usa l'icona del pacchetto, quella col margine giusto
+            app.setWindowIcon(icona_del_programma())
         finestra = FinestraInstalla()
         finestra.show()
         return app.exec()
@@ -609,7 +610,8 @@ def main(argomenti=None):
     app.setApplicationName(APP_TITLE)
     app.setApplicationVersion(VERSION)   # niente setApplicationDisplayName: raddoppia il titolo
     app.setQuitOnLastWindowClosed(False)
-    app.setWindowIcon(icona_del_programma())
+    if sys.platform != "darwin":  # sul Mac il Dock usa l'icona del pacchetto, quella col margine giusto
+        app.setWindowIcon(icona_del_programma())
     app.setFont(QFont("Segoe UI" if IS_WIN else "", 10))
 
     unica = UnaSola()
