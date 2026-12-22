@@ -32,6 +32,16 @@ def run(app, programma, fase, cartella):
     prova("da_store", store.da_store)
     prova("id_app", store.id_app)
     prova("eseguibile", store.eseguibile)
+    def icona():
+        from tkwidget import tk_icona_store
+        if not tk_icona_store.id_app():
+            return False
+        percorso = tk_icona_store.crea("tk-widget-prova", "prova")
+        esiste = os.path.exists(percorso)
+        if esiste:
+            os.remove(percorso)
+        return esiste
+    prova("icona_desktop", icona)
     prova("niente_collegamenti", lambda: installa_voce_menu() is False and not os.path.exists(os.path.join(
         os.environ["APPDATA"], "Microsoft", "Windows", "Start Menu", "Programs", "tk-widget.lnk")))
 

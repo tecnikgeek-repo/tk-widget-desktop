@@ -7,7 +7,7 @@ import time
 from PySide6.QtCore import QPointF, QRectF, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QProgressBar,
-                               QPushButton, QScrollArea, QSlider, QSpinBox, QVBoxLayout, QWidget)
+                               QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
 from tkwidget import APP_TITLE, AUTHOR_URL, DONATION_URL, URL_SORGENTE, VERSION
 from tkwidget import riquadri as R
@@ -626,6 +626,10 @@ class FinestraImpostazioni(QWidget):
             bottone = QPushButton(etichetta)
             bottone.clicked.connect(lambda _=False, u=indirizzo: _apri(u))
             bottoni.addWidget(bottone)
+        if da_store():
+            icona = QPushButton(T("Icona sul Desktop"))
+            icona.clicked.connect(self._icona_desktop)
+            bottoni.addWidget(icona)
         card.colonna.addLayout(bottoni)
 
         caffe = QFrame()
@@ -654,6 +658,15 @@ class FinestraImpostazioni(QWidget):
         self.colonna.addWidget(card)
 
     # ------------------------------------------------------------ azioni
+    def _icona_desktop(self):
+        from tkwidget import tk_icona_store
+        try:
+            tk_icona_store.crea("tk-widget", "tk-widget - barra con orologio, memoria e processore")
+            testo = T("Icona creata sul Desktop.")
+        except OSError:
+            testo = T("Non riesco a creare l'icona sul Desktop: riprova, oppure apri il programma dal menu Start.")
+        QMessageBox.information(self, APP_TITLE, testo)
+
     def _metti(self, chiave, valore):
         self.imp[chiave] = valore
         self.cambiato.emit()

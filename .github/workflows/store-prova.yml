@@ -89,7 +89,7 @@ jobs:
           Add-AppxPackage $m[1].FullName
           $b = Prova dopo
           $no = @()
-          foreach ($k in 'da_store','niente_collegamenti','letture','libera_memoria','impostazioni_della_versione_del_sito','avvio_spento_di_serie','avvio_acceso','avvio_spento','avvio_riacceso','scrive_dati') { if ($a.$k -ne $true) { $no += "prima: $k" } }
+          foreach ($k in 'da_store','icona_desktop','niente_collegamenti','letture','libera_memoria','impostazioni_della_versione_del_sito','avvio_spento_di_serie','avvio_acceso','avvio_spento','avvio_riacceso','scrive_dati') { if ($a.$k -ne $true) { $no += "prima: $k" } }
           foreach ($k in 'da_store','niente_collegamenti','letture','dati_conservati','avvio_conservato') { if ($b.$k -ne $true) { $no += "dopo: $k" } }
           foreach ($x in $a,$b) { if ("$($x.gradi)" -match 'ERRORE') { $no += "$($x.fase): gradi" } }
           Get-AppxPackage TecnikGeek.tk-widget.Prova | Remove-AppxPackage

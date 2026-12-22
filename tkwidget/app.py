@@ -682,6 +682,14 @@ def main(argomenti=None):
         # all'accensione il desktop di Windows non è ancora a posto: ci si risistema poco dopo
         QTimer.singleShot(6000, programma._risistema_adesso)
         QTimer.singleShot(20000, programma._risistema_adesso)
+    if da_store():
+        def _icona_primo_avvio():
+            try:
+                from tkwidget import tk_icona_store
+                tk_icona_store.primo_avvio("tk-widget", "tk-widget - barra con orologio, memoria e processore")
+            except Exception:
+                pass
+        QTimer.singleShot(3000, _icona_primo_avvio)
     if "--impostazioni" in argomenti:
         programma.apri_impostazioni()
     return app.exec()
