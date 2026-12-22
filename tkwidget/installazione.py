@@ -132,6 +132,76 @@ def avvia_installato(destinazione):
     subprocess.Popen([pythonw, avvio], cwd=os.path.join(destinazione, "app"), creationflags=0x08000000)
 
 
+# ------------------------------------------------------------------ passaggio al Microsoft Store
+def _cartella_di_questa_copia():
+    """La cartella che contiene app\\ (e Dati\\) della copia in esecuzione."""
+    return os.path.dirname(APP_ROOT)
+
+
+def installata():
+    """True se questa copia è quella installata (voce in «App installate» che punta qui), False per la copia
+    portatile, anche quando sullo stesso computer c'è pure una copia installata."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CHIAVE_DISINSTALLA) as chiave:
+            dove = winreg.QueryValueEx(chiave, "InstallLocation")[0]
+    except OSError:
+        return False
+    return bool(dove) and os.path.normcase(os.path.abspath(dove)) == \
+        os.path.normcase(os.path.abspath(_cartella_di_questa_copia()))
+
+
+def togli_in_silenzio():
+    """Passaggio al Microsoft Store (tk_passa_store): toglie questa copia senza domande né avvisi.
+
+    Via programma (app\\), collegamenti (menu Start, desktop, avvio con Windows), voce in «App installate» e
+    «Disinstalla tk-widget.cmd». La cartella «Dati» con le impostazioni resta: la versione dello Store la riprende
+    da lì (e chi torna alla versione del sito ritrova tutto)."""
+    if not installata():
+        return
+    radice = _cartella_di_questa_copia()
+    app = os.path.join(radice, "app")
+    if not os.path.isfile(os.path.join(app, "python", "pythonw.exe")):
+        return
+    programmi = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
+    scrivania = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Desktop")
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(260)
+        ctypes.windll.shell32.SHGetFolderPathW(None, 0x0010, None, 0, buf)   # desktop vero (anche se spostato)
+        scrivania = buf.value or scrivania
+    except Exception:
+        pass
+    for lnk in (os.path.join(programmi, f"{APP_TITLE}.lnk"),
+                os.path.join(programmi, "Startup", f"{APP_TITLE}.lnk"),
+                os.path.join(scrivania, f"{APP_TITLE}.lnk"),
+                os.path.join(radice, f"{APP_TITLE}.lnk")):
+        try:
+            os.remove(lnk)
+        except OSError:
+            pass
+    # i file del programma si tolgono dopo la chiusura di questo processo, che li sta usando; la voce in «App
+    # installate» si toglie insieme a loro: la versione dello Store, appena aperta, ci legge dove sono i Dati.
+    # «Dati» si toglie solo se è vuota (rd senza /s), e con lei la cartella del programma
+    q = lambda p: f'"{p}"'
+    voce = "HKCU\\" + CHIAVE_DISINSTALLA
+    passi = [f"ping 127.0.0.1 -n 9",
+             f"reg delete {q(voce)} /f",
+             f"rmdir /s /q {q(app)}",
+             f"rmdir /s /q {q(app + '.vecchia')}",
+             f"rmdir /s /q {q(app + '.nuova')}",
+             f"del /f /q {q(os.path.join(radice, f'Disinstalla {APP_TITLE}.cmd'))}",
+             f"rd {q(os.path.join(radice, 'Dati'))}",
+             f"rd {q(radice)}"]
+    # ogni passo con le sue uscite buttate via: il processo è staccato (senza console) e al primo messaggio
+    # d'errore (es. una cartella che non c'è) cmd si fermerebbe lasciando lì il resto
+    cmd = " & ".join(f"{passo} >nul 2>&1" for passo in passi)
+    # riga di comando intera (non una lista): da una lista Python passerebbe le virgolette come \\" e cmd non
+    # riconoscerebbe i percorsi; con /s cmd toglie solo le virgolette esterne
+    subprocess.Popen(f'cmd.exe /d /s /c "{cmd}"', cwd=os.environ.get("TEMP", "C:\\"),
+                     creationflags=0x08000000 | 0x00000008, close_fds=True)
+
+
 # ------------------------------------------------------------------ finestra
 STILE = """
 QWidget#radice { background:#eef1f7; font-family:"Segoe UI","Inter",sans-serif; color:#0f172a; }

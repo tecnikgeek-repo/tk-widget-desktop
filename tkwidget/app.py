@@ -17,7 +17,7 @@ from tkwidget.finestrella import Finestrella
 from tkwidget.impostazioni import FinestraImpostazioni
 from tkwidget.sensori import Campionatore
 from tkwidget.util import (IS_WIN, Impostazioni, asset, avvio_automatico, data_dir,
-                           installa_voce_menu)
+                           installa_voce_menu, is_installed)
 
 
 def icona_del_programma():
@@ -88,11 +88,76 @@ class Programma:
 
         QTimer.singleShot(25000, self.guarda_se_c_e_una_versione_nuova)
 
+        # tk-widget è nel Microsoft Store: la copia scaricata dal sito propone di passarci (poi si toglie da sola).
+        # tk-widget resta acceso per giorni: dopo «Più tardi» la proposta torna da sola, senza aspettare un riavvio.
+        self.unica = None
+        self.passaggio = None
+        self.proposta_attiva = False      # la accende solo main(): mai nelle prove e nelle fotografie
+        self._ogni_ora = QTimer()
+        self._ogni_ora.setInterval(3600 * 1000)
+        self._ogni_ora.timeout.connect(self.proponi_store)
+
+    # ------------------------------------------------------------ passaggio al Microsoft Store
+    def store_da_proporre(self):
+        """Solo la copia per Windows scaricata dal sito (installata o portatile), mai i sorgenti, mai Mac/Linux."""
+        if not IS_WIN or not is_installed():
+            return False
+        from tkwidget import tk_passa_store
+        return tk_passa_store.da_proporre(_ImpostazioniPerStore(self.imp))
+
+    def avvia_proposta_store(self, ritardo):
+        if IS_WIN and is_installed():
+            self.proposta_attiva = True
+            QTimer.singleShot(ritardo, self.proponi_store)
+            self._ogni_ora.start()
+
+    def proponi_store(self):
+        if not self.proposta_attiva:
+            return
+        in_corso = self.passaggio is not None and (
+            self.passaggio.isVisible() or self.passaggio.attesa.isActive()
+            or (self.passaggio.lavoro is not None and self.passaggio.lavoro.isRunning()))
+        if in_corso:
+            self.passaggio.show()
+            self.passaggio.raise_()
+            self.passaggio.activateWindow()
+            return
+        if not self.store_da_proporre():
+            return
+        from tkwidget.installazione import installata, togli_in_silenzio
+        self.passaggio = _FinestraPassaggio(self, _ImpostazioniPerStore(self.imp), nome="tk-widget",
+                                            id_store="9NXDSDH214RL", app_id="TkWidget", colore="#7c3aed",
+                                            disinstalla=togli_in_silenzio, portatile=not installata(),
+                                            prima_di_uscire=None)
+        self.passaggio.show()
+        self.passaggio.raise_()
+        self.passaggio.activateWindow()
+
+    def lascia_il_posto(self):
+        """Sta per partire la versione dello Store: questa copia lascia il bordo dello schermo e il nome
+        «una copia sola», altrimenti la nuova crederebbe di essere un doppione e si chiuderebbe."""
+        self._ogni_ora.stop()
+        self.battito.stop()
+        self.campionatore.ferma()
+        if self.pannello is not None:
+            self.pannello.close()
+        for finestrella in self.finestrelle.values():
+            finestrella.hide()
+        self.barra.spazio.lascia()
+        self.barra.hide()
+        if self.finestra_imp is not None:
+            self.finestra_imp.hide()
+        self.vassoio.hide()
+        if self.unica is not None and self.unica.servitore is not None:
+            self.unica.servitore.close()
+
     # ------------------------------------------------------------ aggiornamenti
     def guarda_se_c_e_una_versione_nuova(self):
         """Una volta al giorno, in silenzio: si fa vivo solo se c'è davvero una versione nuova."""
         if not self.imp["controlla_aggiornamenti"]:
             return
+        if self.store_da_proporre():
+            return      # gli aggiornamenti ora arrivano dallo Store: si propone quello
         if time.time() - float(self.imp["ultimo_controllo"] or 0) < 86400:
             return
         self.imp["ultimo_controllo"] = time.time()
@@ -271,6 +336,7 @@ class Programma:
         else:
             self.barra.ritira(False)
             self.barra.raise_()
+        self.proponi_store()
 
     def apri_impostazioni(self):
         if self.finestra_imp is None:
@@ -282,6 +348,7 @@ class Programma:
         self.finestra_imp.show()
         self.finestra_imp.raise_()
         self.finestra_imp.activateWindow()
+        self.proponi_store()
 
     def _cambiato(self):
         self.campionatore.cambia_intervallo(self.imp["intervallo"])
@@ -392,6 +459,91 @@ def _foto(percorso, larghezza=320, vere=False, altezza=1000, testata=True):
     fondo.save(percorso)
     print("foto:", percorso)
     return 0
+
+
+class _ImpostazioniPerStore:
+    """tk_passa_store parla come QSettings (value/setValue): qui le impostazioni stanno nel file JSON."""
+
+    def __init__(self, imp):
+        self.imp = imp
+
+    def value(self, chiave, predefinito=None):
+        return self.imp.dati.get(chiave, predefinito)
+
+    def setValue(self, chiave, valore):
+        self.imp[chiave] = valore
+
+
+STILE_PASSAGGIO = """
+QDialog { background:#eef1f7; }
+QLabel { color:#0f172a; }
+QPushButton { background:#fff; color:#0f172a; border:1px solid #cbd5e1; border-radius:6px;
+              padding:8px 18px; font-weight:600; }
+QPushButton:hover { background:#f1f5f9; }
+QPushButton:disabled { color:#94a3b8; }
+"""
+
+
+def _winget_forzato(id_store):
+    """tk_passa_store.installa_con_winget con --force (vedi _dopo_controllo). False se winget manca o non riesce."""
+    import subprocess
+    from tkwidget import tk_passa_store
+    w = tk_passa_store._winget()
+    if not w:
+        return False
+    try:
+        r = subprocess.run([w, "install", "--id", id_store, "--source", "msstore", "--silent", "--force",
+                            "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"],
+                           capture_output=True, timeout=900, creationflags=tk_passa_store.SENZA_FINESTRA)
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def _classe_passaggio():
+    from tkwidget import tk_passa_store
+    from tkwidget.tk_passa_store import FinestraPassaggio
+
+    class FinestraPassaggioWidget(FinestraPassaggio):
+        """La finestra comune del passaggio, sopra le altre (tk-widget non ha una finestra principale: all'avvio
+        con Windows c'è solo la barra sul lato) e con la grafica di tk-widget. Prima di aprire la versione dello
+        Store questa copia lascia il bordo dello schermo e il nome «una copia sola»."""
+
+        def __init__(self, programma, *argomenti, **opzioni):
+            super().__init__(None, *argomenti, **opzioni)
+            self.programma = programma
+            self.setObjectName("tkpassaggio")
+            self.setStyleSheet(STILE_PASSAGGIO)
+            self.layout().setContentsMargins(24, 20, 24, 18)
+            self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+            self.setWindowIcon(icona_del_programma())
+
+        def _dopo_controllo(self, c_e):
+            # come nel modulo comune, ma winget con --force: chi ha tk-widget dal sito ha la voce «tk-widget» in
+            # «App installate» e winget la scambia per la versione dello Store («già installato, nessun
+            # aggiornamento»), così non installerebbe niente e si aprirebbe sempre la pagina dello Store
+            if c_e:
+                self._fatto()
+                return
+            self._occupato(f"Installo {self.nome} dal Microsoft Store… di solito ci vuole meno di un minuto.")
+            self._avvia(lambda: _winget_forzato(self.id_store) and tk_passa_store.nello_store(self.nome),
+                        self._dopo_winget)
+
+        def _fatto(self):
+            self.programma.lascia_il_posto()
+            super()._fatto()
+
+        def closeEvent(self, evento):
+            # la X della finestra vale come «Più tardi» (altrimenti tornerebbe dopo un'ora)
+            if self.dopo.isEnabled() and self.vai.isEnabled():
+                self._dopo()
+            super().closeEvent(evento)
+
+    return FinestraPassaggioWidget
+
+
+def _FinestraPassaggio(programma, *argomenti, **opzioni):
+    return _classe_passaggio()(programma, *argomenti, **opzioni)
 
 
 class _FiloSemplice(QThread):
@@ -625,6 +777,7 @@ def main(argomenti=None):
         pass
 
     programma = Programma(app)
+    programma.unica = unica
     unica.quando_bussano(programma.fatti_vedere)
     programma.crea_finestrelle()
     for finestrella in programma.finestrelle.values():
@@ -637,4 +790,9 @@ def main(argomenti=None):
         QTimer.singleShot(20000, programma._risistema_adesso)
     if "--impostazioni" in argomenti:
         programma.apri_impostazioni()
-    return app.exec()
+    # all'accensione si aspetta che il desktop di Windows sia a posto, così la proposta si vede davvero
+    programma.avvia_proposta_store(15000 if "--in-sottofondo" in argomenti else 4000)
+    esito = app.exec()
+    programma.campionatore.ferma()
+    programma.campionatore.wait(2500)     # chiusura dopo il passaggio allo Store: il filo delle letture finisce prima
+    return esito
