@@ -15,7 +15,7 @@ $PY -m venv .venv-mac
 source .venv-mac/bin/activate
 python -m pip install --quiet --upgrade pip
 # Qt 6.11: gira da macOS 13 (la 6.12 vuole macOS 14 e sui Mac più vecchi non si avviava)
-python -m pip install --quiet "pyside6-essentials==6.11.*" psutil certifi pyinstaller
+python -m pip install --quiet "pyside6-essentials==6.9.3" psutil certifi pyinstaller
 
 echo "== icona"
 python tools/genera_icona.py --iconset
@@ -32,6 +32,8 @@ pyinstaller --noconfirm --clean mac/tk-widget-mac.spec
 [ -f "dist/tk-widget.app/Contents/Resources/licenze/COPYING-AGPL-3.0.txt" ] || { echo "LICENZE NON INCLUSE NELL'APP"; exit 1; }
 APP="dist/tk-widget.app"
 # firma stabile col nostro certificato (segreto MAC_CERT_P12 su GitHub), altrimenti ad-hoc
+# Qt 6.9 e non più nuovo: è l'ultimo che va su macOS 12 (dal 6.10 serve macOS 13)
+python mac/controlla_macos_minimo.py "$APP"
 FIRMATO=0
 if [ -n "${MAC_CERT_P12:-}" ]; then
     KC="$HOME/tk-firma.keychain-db"

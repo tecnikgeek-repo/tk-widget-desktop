@@ -44,6 +44,7 @@ app = BUNDLE(
         "CFBundleShortVersionString": VERSION,
         "CFBundleVersion": VERSION,
         "NSHighResolutionCapable": True,
+        "LSMinimumSystemVersion": "12.0",  # controllato da mac/controlla_macos_minimo.py
         "CFBundleDevelopmentRegion": "it",
         "CFBundleLocalizations": ["it"],
         "CFBundleAllowMixedLocalizations": True,
